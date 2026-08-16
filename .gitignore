@@ -1,0 +1,59 @@
+# Environment and secrets
+.env
+.env.local
+*.pem
+credentials.json
+firebase-adminsdk*.json
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# ML artifacts
+*.h5
+*.keras
+*.pkl
+*.joblib
+ai/evaluation/results/*
+!ai/evaluation/results/.gitkeep
+evaluation/results/*
+!evaluation/results/.gitkeep
+
+# Data (large raw datasets)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+ai/datasets/raw/*
+!ai/datasets/raw/.gitkeep
+ai/datasets/processed/*
+!ai/datasets/processed/.gitkeep
+
+# OS and IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo

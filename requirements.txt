@@ -1,0 +1,2 @@
+# NeuroScreen — root dependencies (mirrors backend for convenience)
+-r backend/requirements.txt
