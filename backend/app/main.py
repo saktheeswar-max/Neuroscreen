@@ -10,7 +10,10 @@ from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.api.health import router as health_router
+from app.api.patient import router as patient_router
+from app.api.sensor import router as sensor_router
 from app.core.config import get_settings
+from app.database.database import init_db
 from app.utils.logging_config import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -22,6 +25,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     setup_logging("DEBUG" if settings.debug else "INFO")
     logger.info("Starting %s v%s (%s)", settings.app_name, __version__, settings.app_env)
+    init_db()
+    logger.info("Database initialized (tables created if missing)")
     yield
     logger.info("Shutting down %s", settings.app_name)
 
@@ -49,6 +54,8 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(health_router)
+    app.include_router(patient_router)
+    app.include_router(sensor_router)
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:

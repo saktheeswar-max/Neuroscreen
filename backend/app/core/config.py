@@ -16,7 +16,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_env: Literal["development", "staging", "production"] = "development"
+    app_env: Literal["development", "staging", "production", "test"] = "development"
     app_name: str = "NeuroScreen"
     debug: bool = True
 
@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     sensor_heart_rate_max: float = Field(default=220.0, ge=0)
     sensor_spo2_min: float = Field(default=70.0, ge=0, le=100)
     sensor_spo2_max: float = Field(default=100.0, ge=0, le=100)
+    sensor_query_default_limit: int = Field(default=100, ge=1)
+    sensor_query_max_limit: int = Field(default=500, ge=1)
 
     @property
     def cors_origin_list(self) -> list[str]:
