@@ -57,3 +57,17 @@ desktop.ini
 .vscode/
 *.swp
 *.swo
+# ==========================================
+# NeuroScreen PADS dataset
+# ==========================================
+
+data/pads/
+
+# AI generated model files
+ai/models/*.pkl
+ai/models/*.joblib
+ai/models/*.keras
+ai/models/*.h5
+
+# AI experiment outputs
+ai/evaluation/results/
