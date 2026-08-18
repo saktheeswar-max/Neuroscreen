@@ -2,7 +2,13 @@
 NeuroScreen prediction API routes.
 
 Provides CNN-based neurological screening inference
-for a single 512-sample smartwatch sensor window.
+for smartwatch sensor data.
+
+The API supports:
+
+1. Direct prediction from a supplied 512 x 6 sensor window.
+2. Prediction from sensor readings already stored in the database.
+3. Patient prediction history.
 
 This endpoint is part of a research/screening prototype
 and is NOT a clinically validated diagnostic system.
@@ -23,6 +29,11 @@ from app.database.schemas import (
     PredictionResultResponse,
 )
 from app.services.exceptions import PatientNotFoundError
+from app.services.patient_service import patient_exists
+from app.services.prediction_pipeline_service import (
+    InsufficientSensorDataError,
+    predict_from_sensor_data,
+)
 from app.services.prediction_result_service import (
     create_prediction_result,
     get_prediction_results,
@@ -48,11 +59,11 @@ router = APIRouter(
 
 class PredictionRequest(BaseModel):
     """
-    Request body for CNN prediction.
+    Request body for direct CNN prediction.
 
     sensor_data must contain exactly:
 
-        512 rows × 6 channels
+        512 rows x 6 channels
 
     Channel order:
 
@@ -106,6 +117,28 @@ class PredictionResponse(BaseModel):
     created_at: datetime
 
 
+class SensorPipelinePredictionResponse(BaseModel):
+    """
+    Response returned when prediction is generated directly
+    from stored patient sensor readings.
+    """
+
+    id: int
+    patient_id: str
+
+    probability: float
+    predicted_label: int
+    predicted_condition: str
+
+    threshold: float
+    window_size: int
+    channels: int
+    channel_names: list[str]
+
+    samples_used: int
+    created_at: datetime
+
+
 # ============================================================
 # HEALTH / MODEL STATUS
 # ============================================================
@@ -130,7 +163,7 @@ def prediction_status() -> dict[str, object]:
 
 
 # ============================================================
-# PREDICTION ENDPOINT
+# DIRECT PREDICTION ENDPOINT
 # ============================================================
 
 
@@ -144,7 +177,7 @@ def predict(
     db: Session = Depends(get_db),
 ) -> PredictionResponse:
     """
-    Run the NeuroScreen CNN on one sensor window.
+    Run the NeuroScreen CNN on one supplied sensor window.
 
     The prediction is associated with the supplied patient
     and persisted in the prediction_results database table.
@@ -243,6 +276,136 @@ def predict(
         raise HTTPException(
             status_code=500,
             detail="CNN prediction failed.",
+        ) from exc
+
+
+# ============================================================
+# SENSOR DATABASE -> CNN PIPELINE
+# ============================================================
+
+
+@router.post(
+    "/predict-from-sensors/{patient_id}",
+    response_model=SensorPipelinePredictionResponse,
+    summary="Predict from stored patient sensor data",
+)
+def predict_from_stored_sensors(
+    patient_id: str,
+    db: Session = Depends(get_db),
+) -> SensorPipelinePredictionResponse:
+    """
+    Build a 512 x 6 CNN window from the patient's stored
+    sensor readings and run the NeuroScreen CNN.
+
+    Pipeline:
+
+        database sensor readings
+                ↓
+        latest 512 samples
+                ↓
+             6 channels
+                ↓
+           CNN prediction
+                ↓
+        save prediction result
+    """
+
+    cleaned_patient_id = patient_id.strip()
+
+    if not cleaned_patient_id:
+        raise HTTPException(
+            status_code=400,
+            detail="patient_id must not be empty.",
+        )
+
+    # --------------------------------------------------------
+    # VERIFY PATIENT
+    # --------------------------------------------------------
+
+    if not patient_exists(
+        db,
+        cleaned_patient_id,
+    ):
+        raise HTTPException(
+            status_code=404,
+            detail=f"Patient '{cleaned_patient_id}' not found",
+        )
+
+    try:
+        # ----------------------------------------------------
+        # RUN SENSOR -> CNN PIPELINE
+        # ----------------------------------------------------
+
+        pipeline_result = predict_from_sensor_data(
+            db,
+            cleaned_patient_id,
+        )
+
+        prediction = pipeline_result["prediction"]
+        saved_result = pipeline_result["prediction_result"]
+
+        # ----------------------------------------------------
+        # RETURN RESULT
+        # ----------------------------------------------------
+
+        return SensorPipelinePredictionResponse(
+            id=saved_result.id,
+            patient_id=saved_result.patient_id,
+            probability=prediction["probability"],
+            predicted_label=prediction["predicted_label"],
+            predicted_condition=prediction["predicted_condition"],
+            threshold=prediction["threshold"],
+            window_size=prediction["window_size"],
+            channels=prediction["channels"],
+            channel_names=CHANNEL_NAMES,
+            samples_used=pipeline_result["samples_used"],
+            created_at=saved_result.created_at,
+        )
+
+    except InsufficientSensorDataError as exc:
+        logger.warning(
+            "Insufficient sensor data for patient %s: %s",
+            cleaned_patient_id,
+            exc,
+        )
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
+
+    except ValueError as exc:
+        logger.warning(
+            "Invalid sensor data for patient %s: %s",
+            cleaned_patient_id,
+            exc,
+        )
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
+
+    except FileNotFoundError as exc:
+        logger.error(
+            "CNN model file not found: %s",
+            exc,
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="CNN model file was not found.",
+        ) from exc
+
+    except Exception as exc:
+        logger.exception(
+            "Sensor-to-CNN prediction failed for patient %s",
+            cleaned_patient_id,
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Sensor-to-CNN prediction failed.",
         ) from exc
 
 
