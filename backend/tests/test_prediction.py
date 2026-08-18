@@ -7,6 +7,7 @@ The prediction system:
     - runs the baseline 1D CNN
     - uses a classification threshold of 0.70
     - returns Healthy or Parkinson's
+    - stores prediction results against a patient
 
 This is a research/screening prototype and is not
 a clinically validated diagnostic system.
@@ -34,6 +35,8 @@ from app.services.prediction_service import (
 
 client = TestClient(app)
 
+TEST_PATIENT_ID = "TEST-PREDICTION-001"
+
 
 # ============================================================
 # TEST DATA HELPERS
@@ -52,6 +55,41 @@ def create_valid_sequence() -> np.ndarray:
         (WINDOW_SIZE, NUM_CHANNELS),
         dtype=np.float32,
     )
+
+
+def ensure_test_patient() -> None:
+    """
+    Create the test patient if it does not already exist.
+
+    The prediction API now requires a valid patient_id
+    because prediction results are persisted in the database.
+    """
+
+    response = client.post(
+        "/api/patients",
+        json={
+            "patient_id": TEST_PATIENT_ID,
+            "name": "Prediction Test Patient",
+            "age": 25,
+        },
+    )
+
+    # 201/200 means the patient was created successfully.
+    # 409 means it already exists.
+    assert response.status_code in (200, 201, 409)
+
+
+def prediction_payload(
+    sequence: np.ndarray,
+) -> dict:
+    """
+    Build a valid prediction API request payload.
+    """
+
+    return {
+        "patient_id": TEST_PATIENT_ID,
+        "sensor_data": sequence.tolist(),
+    }
 
 
 # ============================================================
@@ -117,7 +155,10 @@ def test_invalid_sequence_shape_rejected():
         dtype=np.float32,
     )
 
-    with pytest.raises(ValueError, match="Invalid sensor sequence shape"):
+    with pytest.raises(
+        ValueError,
+        match="Invalid sensor sequence shape",
+    ):
         prediction_service.predict(sequence)
 
 
@@ -129,7 +170,10 @@ def test_invalid_channel_count_rejected():
         dtype=np.float32,
     )
 
-    with pytest.raises(ValueError, match="Invalid sensor sequence shape"):
+    with pytest.raises(
+        ValueError,
+        match="Invalid sensor sequence shape",
+    ):
         prediction_service.predict(sequence)
 
 
@@ -205,13 +249,13 @@ def test_prediction_endpoint_returns_expected_fields():
     Prediction endpoint should return all expected response fields.
     """
 
+    ensure_test_patient()
+
     sequence = create_valid_sequence()
 
     response = client.post(
         "/prediction/predict",
-        json={
-            "sensor_data": sequence.tolist(),
-        },
+        json=prediction_payload(sequence),
     )
 
     assert response.status_code == 200
@@ -234,13 +278,13 @@ def test_prediction_endpoint_returns_expected_fields():
 def test_prediction_endpoint_probability_range():
     """Prediction endpoint probability should be between 0 and 1."""
 
+    ensure_test_patient()
+
     sequence = create_valid_sequence()
 
     response = client.post(
         "/prediction/predict",
-        json={
-            "sensor_data": sequence.tolist(),
-        },
+        json=prediction_payload(sequence),
     )
 
     assert response.status_code == 200
@@ -254,13 +298,13 @@ def test_prediction_endpoint_probability_range():
 def test_prediction_endpoint_threshold():
     """Prediction endpoint should use the selected threshold of 0.70."""
 
+    ensure_test_patient()
+
     sequence = create_valid_sequence()
 
     response = client.post(
         "/prediction/predict",
-        json={
-            "sensor_data": sequence.tolist(),
-        },
+        json=prediction_payload(sequence),
     )
 
     assert response.status_code == 200
@@ -282,13 +326,13 @@ def test_prediction_label_matches_probability():
     label 0 -> probability < 0.70
     """
 
+    ensure_test_patient()
+
     sequence = create_valid_sequence()
 
     response = client.post(
         "/prediction/predict",
-        json={
-            "sensor_data": sequence.tolist(),
-        },
+        json=prediction_payload(sequence),
     )
 
     assert response.status_code == 200
@@ -314,13 +358,13 @@ def test_prediction_condition_matches_label():
     1 -> Parkinson's
     """
 
+    ensure_test_patient()
+
     sequence = create_valid_sequence()
 
     response = client.post(
         "/prediction/predict",
-        json={
-            "sensor_data": sequence.tolist(),
-        },
+        json=prediction_payload(sequence),
     )
 
     assert response.status_code == 200
@@ -348,6 +392,8 @@ def test_prediction_endpoint_invalid_shape():
     Prediction API should reject a sequence with the wrong shape.
     """
 
+    ensure_test_patient()
+
     sequence = np.zeros(
         (100, 6),
         dtype=np.float32,
@@ -355,9 +401,7 @@ def test_prediction_endpoint_invalid_shape():
 
     response = client.post(
         "/prediction/predict",
-        json={
-            "sensor_data": sequence.tolist(),
-        },
+        json=prediction_payload(sequence),
     )
 
     assert response.status_code == 400
@@ -369,6 +413,8 @@ def test_prediction_endpoint_invalid_channel_count():
     number of sensor channels.
     """
 
+    ensure_test_patient()
+
     sequence = np.zeros(
         (512, 3),
         dtype=np.float32,
@@ -376,9 +422,52 @@ def test_prediction_endpoint_invalid_channel_count():
 
     response = client.post(
         "/prediction/predict",
-        json={
-            "sensor_data": sequence.tolist(),
-        },
+        json=prediction_payload(sequence),
     )
 
     assert response.status_code == 400
+
+
+# ============================================================
+# PREDICTION RESULT HISTORY
+# ============================================================
+
+
+def test_prediction_results_endpoint_returns_patient_history():
+    """
+    Prediction results endpoint should return saved predictions
+    for the requested patient.
+    """
+
+    ensure_test_patient()
+
+    sequence = create_valid_sequence()
+
+    prediction_response = client.post(
+        "/prediction/predict",
+        json=prediction_payload(sequence),
+    )
+
+    assert prediction_response.status_code == 200
+
+    response = client.get(
+        f"/prediction/results/{TEST_PATIENT_ID}"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert isinstance(data, list)
+    assert len(data) >= 1
+
+    result = data[-1]
+
+    assert result["patient_id"] == TEST_PATIENT_ID
+    assert "probability" in result
+    assert "predicted_label" in result
+    assert "predicted_condition" in result
+    assert "threshold" in result
+    assert "window_size" in result
+    assert "channels" in result
+    assert "created_at" in result
