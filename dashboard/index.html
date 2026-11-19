@@ -1,0 +1,1313 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>NeuroScreen | IoT Neurological Monitoring</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Chart.js -->
+    <script
+        src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+    ></script>
+</head>
+
+<body>
+
+<!-- ============================================================
+     HEADER
+============================================================ -->
+
+<header class="top-header">
+
+    <div class="brand">
+        <div class="brand-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M9 3a3 3 0 0 0-3 3v1a3 3 0 0 0-2 3v2a3 3 0 0 0 2 3v2a3 3 0 0 0 3 3h2V3H9Zm6 0a3 3 0 0 1 3 3v1a3 3 0 0 1 2 3v2a3 3 0 0 1-2 3v2a3 3 0 0 1-3 3h-2V3h2Z"/>
+            </svg>
+        </div>
+
+        <div>
+            <h1>NeuroScreen</h1>
+            <p>IoT-Based Neurological Screening & Monitoring System</p>
+        </div>
+    </div>
+
+    <div class="header-status">
+        <span id="apiStatusDot" class="status-dot checking"></span>
+
+        <div>
+            <strong id="apiStatusText">Checking API...</strong>
+            <small id="apiStatusSubtext">
+                Connecting to NeuroScreen backend
+            </small>
+        </div>
+    </div>
+
+</header>
+
+<section id="loginSection" class="login-section">
+    <div class="login-card">
+        <div class="login-brand">NeuroScreen</div>
+        <h2>Welcome back</h2>
+        <p>Sign in to access the neurological research dashboard.</p>
+
+        <form id="loginForm">
+            <label for="loginEmail">Email address</label>
+            <input
+                id="loginEmail"
+                type="email"
+                autocomplete="username"
+                placeholder="doctor@example.com"
+                required
+            >
+
+            <label for="loginPassword">Password</label>
+            <input
+                id="loginPassword"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Enter your password"
+                required
+            >
+
+            <button id="loginButton" class="primary-button" type="submit">
+                Sign In
+            </button>
+
+            <p id="loginMessage" role="alert" aria-live="polite"></p>
+        </form>
+
+        <small>Research prototype · Authorized access only</small>
+    </div>
+</section>
+
+<section id="accountBar" class="account-bar" hidden>
+    <span>Signed in as <strong id="accountEmail"></strong></span>
+    <button id="logoutButton" type="button" class="logout-button">
+        Sign Out
+    </button>
+</section>
+
+
+<main class="dashboard-container">
+
+    <!-- ========================================================
+         PATIENT CONTROL
+    ========================================================= -->
+
+    <section class="patient-toolbar">
+
+        <div class="patient-input-area">
+
+            <label for="patientId">
+                Patient ID
+            </label>
+
+            <div class="patient-input-row">
+
+                <input
+                    id="patientId"
+                    type="text"
+                    value="P001"
+                    placeholder="Enter patient ID"
+                    autocomplete="off"
+                >
+
+                <button
+                    id="loadPatientButton"
+                    class="primary-button"
+                    type="button"
+                >
+                    Load Patient
+                </button>
+
+            </div>
+
+            <p
+                id="patientMessage"
+                class="message"
+                aria-live="polite"
+            >
+                Ready.
+            </p>
+
+        </div>
+
+
+        <div class="dashboard-time">
+
+            <span class="time-label">
+                Dashboard Time
+            </span>
+
+            <strong id="currentTime">
+                --
+            </strong>
+
+            <span id="lastUpdated">
+                Last update: --
+            </span>
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================
+         PATIENT SUMMARY
+    ========================================================= -->
+
+    <section class="section">
+
+        <div class="section-heading">
+
+            <div>
+                <span class="section-kicker">PATIENT PROFILE</span>
+
+                <h2>
+                    Patient Overview
+                </h2>
+            </div>
+
+            <span class="live-badge api-data-badge">
+                API DATA
+            </span>
+
+        </div>
+
+
+        <div class="summary-grid">
+
+            <div class="summary-card">
+                <span class="summary-icon">ID</span>
+
+                <div>
+                    <span class="summary-label">
+                        Patient ID
+                    </span>
+
+                    <strong id="patientDisplay">
+                        --
+                    </strong>
+                </div>
+            </div>
+
+
+            <div class="summary-card">
+                <span class="summary-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <circle cx="12" cy="8" r="3.5"/>
+                        <path d="M5 20a7 7 0 0 1 14 0"/>
+                    </svg>
+                </span>
+
+                <div>
+                    <span class="summary-label">
+                        Patient Name
+                    </span>
+
+                    <strong id="patientName">
+                        --
+                    </strong>
+                </div>
+            </div>
+
+
+            <div class="summary-card">
+                <span class="summary-icon">25</span>
+
+                <div>
+                    <span class="summary-label">
+                        Age
+                    </span>
+
+                    <strong id="patientAge">
+                        --
+                    </strong>
+                </div>
+            </div>
+
+
+            <div class="summary-card">
+                <span class="summary-icon">512</span>
+
+                <div>
+                    <span class="summary-label">
+                        Sensor Samples
+                    </span>
+
+                    <strong id="sensorCount">
+                        --
+                    </strong>
+                </div>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================
+         LIVE SENSOR METRICS
+    ========================================================= -->
+
+    <section class="section">
+
+        <div class="section-heading">
+
+            <div>
+                <span class="section-kicker">SENSOR MONITORING</span>
+
+                <h2>
+                    Latest Sensor Readings
+                </h2>
+            </div>
+
+            <span class="data-source">
+                MPU6050 + MAX30102
+            </span>
+
+        </div>
+
+
+        <div class="vital-grid">
+
+            <!-- HEART RATE -->
+
+            <article class="vital-card heart">
+
+                <div class="vital-top">
+
+                    <div class="vital-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>
+                        </svg>
+                    </div>
+
+                    <span class="sensor-state" id="heartState">
+                        --
+                    </span>
+
+                </div>
+
+                <span class="vital-label">
+                    Heart Rate
+                </span>
+
+                <div class="vital-value">
+                    <strong id="heartRate">
+                        --
+                    </strong>
+
+                    <span>
+                        BPM
+                    </span>
+                </div>
+
+                <div class="vital-footer">
+                    Latest available reading
+                </div>
+
+            </article>
+
+
+            <!-- SPO2 -->
+
+            <article class="vital-card oxygen">
+
+                <div class="vital-top">
+
+                    <div class="vital-icon">
+                        O₂
+                    </div>
+
+                    <span class="sensor-state" id="spo2State">
+                        --
+                    </span>
+
+                </div>
+
+                <span class="vital-label">
+                    Blood Oxygen
+                </span>
+
+                <div class="vital-value">
+                    <strong id="spo2">
+                        --
+                    </strong>
+
+                    <span>
+                        %
+                    </span>
+                </div>
+
+                <div class="vital-footer">
+                    SpO₂ sensor reading
+                </div>
+
+            </article>
+
+
+            <!-- ACCELERATION -->
+
+            <article class="vital-card acceleration-card">
+
+                <div class="vital-top">
+
+                    <div class="vital-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M12 3v18M3 12h18M5 5l14 14M19 5 5 19"/>
+                        </svg>
+                    </div>
+
+                    <span class="sensor-state">
+                        3 AXIS
+                    </span>
+
+                </div>
+
+                <span class="vital-label">
+                    Acceleration
+                </span>
+
+                <div
+                    id="acceleration"
+                    class="axis-values"
+                >
+                    --
+                </div>
+
+                <div class="vital-footer">
+                    X / Y / Z
+                </div>
+
+            </article>
+
+
+            <!-- GYROSCOPE -->
+
+            <article class="vital-card gyro-card">
+
+                <div class="vital-top">
+
+                    <div class="vital-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M12 3v9l6 3"/>
+                        </svg>
+                    </div>
+
+                    <span class="sensor-state">
+                        3 AXIS
+                    </span>
+
+                </div>
+
+                <span class="vital-label">
+                    Gyroscope
+                </span>
+
+                <div
+                    id="gyroscope"
+                    class="axis-values"
+                >
+                    --
+                </div>
+
+                <div class="vital-footer">
+                    X / Y / Z
+                </div>
+
+            </article>
+
+        </div>
+
+
+        <!-- Derived metrics -->
+
+        <div class="derived-grid">
+
+            <div class="derived-card">
+
+                <span>
+                    Average Heart Rate
+                </span>
+
+                <strong id="avgHeartRate">
+                    --
+                </strong>
+
+                <small>BPM</small>
+
+            </div>
+
+
+            <div class="derived-card">
+
+                <span>
+                    Minimum / Maximum HR
+                </span>
+
+                <strong id="hrRange">
+                    --
+                </strong>
+
+                <small>BPM</small>
+
+            </div>
+
+
+            <div class="derived-card">
+
+                <span>
+                    Average SpO₂
+                </span>
+
+                <strong id="avgSpo2">
+                    --
+                </strong>
+
+                <small>%</small>
+
+            </div>
+
+
+            <div class="derived-card">
+
+                <span>
+                    Movement Intensity
+                </span>
+
+                <strong id="movementIntensity">
+                    --
+                </strong>
+
+                <small>derived from accelerometer</small>
+
+            </div>
+
+        </div>
+
+    </section>
+    <!-- ========================================================
+         VITAL TRENDS
+    ========================================================= -->
+
+    <section class="section">
+
+        <div class="section-heading">
+
+            <div>
+                <span class="section-kicker">PHYSIOLOGICAL SIGNALS</span>
+
+                <h2>
+                    Vital Sign Trends
+                </h2>
+
+                <p>
+                    Chronological readings from the latest sensor window.
+                </p>
+            </div>
+
+        </div>
+
+
+        <div class="chart-grid">
+
+            <!-- HEART RATE -->
+
+            <article class="chart-panel">
+
+                <div class="chart-header">
+
+                    <div>
+                        <h3>
+                            Heart Rate
+                        </h3>
+
+                        <span>
+                            BPM over sensor samples
+                        </span>
+                    </div>
+
+                    <span class="chart-unit">
+                        BPM
+                    </span>
+
+                </div>
+
+                <div class="chart-wrapper">
+                    <canvas id="heartRateChart"></canvas>
+                </div>
+
+            </article>
+
+
+            <!-- SPO2 -->
+
+            <article class="chart-panel">
+
+                <div class="chart-header">
+
+                    <div>
+                        <h3>
+                            SpO₂
+                        </h3>
+
+                        <span>
+                            Blood oxygen saturation
+                        </span>
+                    </div>
+
+                    <span class="chart-unit">
+                        %
+                    </span>
+
+                </div>
+
+                <div class="chart-wrapper">
+                    <canvas id="spo2Chart"></canvas>
+                </div>
+
+            </article>
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================
+         MOVEMENT ANALYSIS
+    ========================================================= -->
+
+    <section class="section">
+
+        <div class="section-heading">
+
+            <div>
+                <span class="section-kicker">
+                    MOVEMENT ANALYSIS
+                </span>
+
+                <h2>
+                    Accelerometer & Gyroscope
+                </h2>
+
+                <p>
+                    Three-axis movement signals from the latest 512 samples.
+                </p>
+            </div>
+
+        </div>
+
+
+        <div class="chart-grid">
+
+            <!-- ACCELEROMETER -->
+
+            <article class="chart-panel large-chart">
+
+                <div class="chart-header">
+
+                    <div>
+                        <h3>
+                            Accelerometer
+                        </h3>
+
+                        <span>
+                            X / Y / Z axis
+                        </span>
+                    </div>
+
+                    <div class="axis-legend">
+
+                        <span class="legend-item">
+                            <i class="legend-dot accel-x"></i>
+                            X
+                        </span>
+
+                        <span class="legend-item">
+                            <i class="legend-dot accel-y"></i>
+                            Y
+                        </span>
+
+                        <span class="legend-item">
+                            <i class="legend-dot accel-z"></i>
+                            Z
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="chart-wrapper movement-chart">
+                    <canvas id="accelerometerChart"></canvas>
+                </div>
+
+            </article>
+
+
+            <!-- GYROSCOPE -->
+
+            <article class="chart-panel large-chart">
+
+                <div class="chart-header">
+
+                    <div>
+                        <h3>
+                            Gyroscope
+                        </h3>
+
+                        <span>
+                            X / Y / Z rotational movement
+                        </span>
+                    </div>
+
+                    <div class="axis-legend">
+
+                        <span class="legend-item">
+                            <i class="legend-dot gyro-x"></i>
+                            X
+                        </span>
+
+                        <span class="legend-item">
+                            <i class="legend-dot gyro-y"></i>
+                            Y
+                        </span>
+
+                        <span class="legend-item">
+                            <i class="legend-dot gyro-z"></i>
+                            Z
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="chart-wrapper movement-chart">
+                    <canvas id="gyroscopeChart"></canvas>
+                </div>
+
+            </article>
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================
+         CNN SCREENING
+    ========================================================= -->
+
+    <section class="section screening-section">
+
+        <div class="section-heading">
+
+            <div>
+                <span class="section-kicker">
+                    MACHINE LEARNING
+                </span>
+
+                <h2>
+                    Neurological Screening
+                </h2>
+
+                <p>
+                    CNN prediction generated from the latest 512 sensor samples.
+                </p>
+            </div>
+
+            <span class="model-badge">
+                CNN · 512 × 6
+            </span>
+
+        </div>
+
+
+        <div class="screening-layout">
+
+            <!-- LEFT -->
+
+            <div class="screening-main">
+
+                <div
+                    id="screeningResult"
+                    class="screening-result"
+                >
+
+                    <div class="result-placeholder">
+
+                        <div class="placeholder-icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path d="M9 3a3 3 0 0 0-3 3v1a3 3 0 0 0-2 3v2a3 3 0 0 0 2 3v2a3 3 0 0 0 3 3h2V3H9Zm6 0a3 3 0 0 1 3 3v1a3 3 0 0 1 2 3v2a3 3 0 0 1-2 3v2a3 3 0 0 1-3 3h-2V3h2Z"/>
+                            </svg>
+                        </div>
+
+                        <h3>
+                            Screening not yet executed
+                        </h3>
+
+                        <p>
+                            Load a patient and run the CNN screening
+                            to generate a prediction.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <button
+                    id="screenButton"
+                    class="screen-button"
+                    type="button"
+                >
+                    <span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="m8 5 12 7-12 7V5Z"/>
+                        </svg>
+                    </span>
+
+                    Run CNN Screening
+                </button>
+
+            </div>
+
+
+            <!-- RIGHT -->
+
+            <div class="risk-panel">
+
+                <div class="risk-header">
+                    <span>
+                        MODEL PROBABILITY
+                    </span>
+
+                    <span id="modelStatus">
+                        READY
+                    </span>
+                </div>
+
+
+                <div
+                    id="probabilityGauge"
+                    class="probability-gauge"
+                >
+
+                    <div class="gauge-inner">
+
+                        <strong id="gaugeProbability">
+                            --
+                        </strong>
+
+                        <span>
+                            probability
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <div class="risk-details">
+
+                    <div>
+                        <span>
+                            Classification
+                        </span>
+
+                        <strong id="predictionCondition">
+                            --
+                        </strong>
+                    </div>
+
+
+                    <div>
+                        <span>
+                            Threshold
+                        </span>
+
+                        <strong id="predictionThreshold">
+                            --
+                        </strong>
+                    </div>
+
+
+                    <div>
+                        <span>
+                            Samples Used
+                        </span>
+
+                        <strong id="predictionSamples">
+                            --
+                        </strong>
+                    </div>
+
+
+                    <div>
+                        <span>
+                            Prediction ID
+                        </span>
+
+                        <strong id="predictionId">
+                            --
+                        </strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+    <!-- ========================================================
+         SENSOR CHANNEL ACTIVITY
+    ========================================================= -->
+
+    <section class="section">
+
+        <div class="section-heading">
+
+            <div>
+                <span class="section-kicker">
+                    CHANNEL OVERVIEW
+                </span>
+
+                <h2>
+                    Sensor Channel Activity
+                </h2>
+
+                <p>
+                    Relative latest-sample magnitude for each movement channel.
+                </p>
+            </div>
+
+        </div>
+
+
+        <div class="channel-grid">
+
+            <div class="channel-card">
+
+                <div class="channel-header">
+                    <span>Accelerometer X</span>
+                    <strong id="accelXValue">--</strong>
+                </div>
+
+                <div class="channel-track">
+                    <span
+                        id="accelXBar"
+                        class="channel-fill accel-x-fill"
+                    ></span>
+                </div>
+
+            </div>
+
+
+            <div class="channel-card">
+
+                <div class="channel-header">
+                    <span>Accelerometer Y</span>
+                    <strong id="accelYValue">--</strong>
+                </div>
+
+                <div class="channel-track">
+                    <span
+                        id="accelYBar"
+                        class="channel-fill accel-y-fill"
+                    ></span>
+                </div>
+
+            </div>
+
+
+            <div class="channel-card">
+
+                <div class="channel-header">
+                    <span>Accelerometer Z</span>
+                    <strong id="accelZValue">--</strong>
+                </div>
+
+                <div class="channel-track">
+                    <span
+                        id="accelZBar"
+                        class="channel-fill accel-z-fill"
+                    ></span>
+                </div>
+
+            </div>
+
+
+            <div class="channel-card">
+
+                <div class="channel-header">
+                    <span>Gyroscope X</span>
+                    <strong id="gyroXValue">--</strong>
+                </div>
+
+                <div class="channel-track">
+                    <span
+                        id="gyroXBar"
+                        class="channel-fill gyro-x-fill"
+                    ></span>
+                </div>
+
+            </div>
+
+
+            <div class="channel-card">
+
+                <div class="channel-header">
+                    <span>Gyroscope Y</span>
+                    <strong id="gyroYValue">--</strong>
+                </div>
+
+                <div class="channel-track">
+                    <span
+                        id="gyroYBar"
+                        class="channel-fill gyro-y-fill"
+                    ></span>
+                </div>
+
+            </div>
+
+
+            <div class="channel-card">
+
+                <div class="channel-header">
+                    <span>Gyroscope Z</span>
+                    <strong id="gyroZValue">--</strong>
+                </div>
+
+                <div class="channel-track">
+                    <span
+                        id="gyroZBar"
+                        class="channel-fill gyro-z-fill"
+                    ></span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================
+         XGBOOST MULTICLASS SCREENING
+    ========================================================= -->
+
+    <section class="section xgb-section">
+
+        <div class="section-heading">
+
+            <div>
+                <span class="section-kicker">MACHINE LEARNING</span>
+                <h2>XGBoost Multiclass Screening</h2>
+                <p>
+                    Six-class research prediction from the latest
+                    512 × 6 movement window.
+                </p>
+            </div>
+
+            <span class="model-badge">
+                XGBoost · 96 FEATURES
+            </span>
+
+        </div>
+
+
+        <div class="xgb-card">
+
+            <div class="xgb-toolbar">
+
+                <div>
+                    <span class="xgb-label">MODEL STATUS</span>
+                    <strong id="xgbModelStatus">Checking model...</strong>
+                </div>
+
+                <button
+                    id="xgbScreenButton"
+                    class="screen-button"
+                    type="button"
+                    disabled
+                >
+                    Run XGBoost Screening
+                </button>
+
+            </div>
+
+
+            <div
+                id="xgbResult"
+                class="xgb-result"
+                aria-live="polite"
+            >
+                <h3>No XGBoost prediction yet</h3>
+                <p>Load a patient and run XGBoost screening.</p>
+            </div>
+
+
+            <div class="xgb-probability-panel">
+
+                <h3>Six-class model probabilities</h3>
+
+                <p class="xgb-muted">
+                    Values are model outputs and are not calibrated
+                    clinical probabilities.
+                </p>
+
+                <div id="xgbProbabilities">
+                    <p class="xgb-muted">Awaiting prediction.</p>
+                </div>
+
+            </div>
+
+
+            <div class="xgb-metadata">
+
+                <div>
+                    <span>Model</span>
+                    <strong id="xgbModelName">--</strong>
+                </div>
+
+                <div>
+                    <span>Version</span>
+                    <strong id="xgbModelVersion">--</strong>
+                </div>
+
+                <div>
+                    <span>Features</span>
+                    <strong id="xgbFeatureCount">--</strong>
+                </div>
+
+                <div>
+                    <span>Prediction ID</span>
+                    <strong id="xgbPredictionId">--</strong>
+                </div>
+
+            </div>
+
+
+            <p class="xgb-disclaimer">
+                Research prototype only. Not a clinically validated diagnostic system.
+                Model probabilities are uncalibrated and must not be used as a diagnosis.
+            </p>
+
+        </div>
+
+
+        <div class="xgb-history">
+
+            <div class="section-heading">
+
+                <div>
+                    <span class="section-kicker">XGBOOST RECORDS</span>
+                    <h2>XGBoost Prediction History</h2>
+                </div>
+
+                <span id="xgbHistoryCount" class="history-count">
+                    0 results
+                </span>
+
+            </div>
+
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Predicted condition</th>
+                            <th>Model version</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="xgbPredictionHistory">
+
+                        <tr>
+                            <td colspan="4" class="empty-table">
+                                No XGBoost predictions available.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </section>
+    <!-- ========================================================
+         PREDICTION HISTORY
+    ========================================================= -->
+
+    <section class="section">
+
+        <div class="section-heading">
+
+            <div>
+                <span class="section-kicker">
+                    MODEL HISTORY
+                </span>
+
+                <h2>
+                    Prediction History
+                </h2>
+
+                <p>
+                    Previously stored CNN screening results for the selected patient.
+                </p>
+            </div>
+
+            <span id="predictionCount" class="history-count">
+                0 results
+            </span>
+
+        </div>
+
+
+        <div class="history-panel">
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>ID</th>
+                            <th>Probability</th>
+                            <th>Condition</th>
+                            <th>Threshold</th>
+                            <th>Samples</th>
+                            <th>Timestamp</th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="predictionHistory">
+
+                        <tr>
+                            <td
+                                colspan="6"
+                                class="empty-table"
+                            >
+                                No predictions available.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================
+         DATA PIPELINE
+    ========================================================= -->
+
+    <section class="pipeline-section">
+
+        <div class="pipeline-title">
+            NeuroScreen Data Pipeline
+        </div>
+
+        <div class="pipeline">
+
+            <div class="pipeline-node">
+                <span>01</span>
+                <strong>IoT Sensors</strong>
+                <small>MPU6050 / MAX30102</small>
+            </div>
+
+            <div class="pipeline-arrow">
+                →
+            </div>
+
+            <div class="pipeline-node">
+                <span>02</span>
+                <strong>FastAPI</strong>
+                <small>Data ingestion</small>
+            </div>
+
+            <div class="pipeline-arrow">
+                →
+            </div>
+
+            <div class="pipeline-node">
+                <span>03</span>
+                <strong>Database</strong>
+                <small>Sensor storage</small>
+            </div>
+
+            <div class="pipeline-arrow">
+                →
+            </div>
+
+            <div class="pipeline-node active">
+                <span>04</span>
+                <strong>CNN Model</strong>
+                <small>512 × 6 input</small>
+            </div>
+
+            <div class="pipeline-arrow">
+                →
+            </div>
+
+            <div class="pipeline-node">
+                <span>05</span>
+                <strong>Dashboard</strong>
+                <small>Visualization</small>
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+
+<footer class="footer">
+
+    <div>
+        <strong>
+            NeuroScreen
+        </strong>
+
+        <span>
+            IoT-Based Neurological Screening & Monitoring System
+        </span>
+    </div>
+
+    <div class="footer-warning">
+        Research / Screening Prototype · Not a clinically validated diagnostic system
+    </div>
+
+</footer>
+
+
+<script src="app.js"></script>
+
+</body>
+</html>

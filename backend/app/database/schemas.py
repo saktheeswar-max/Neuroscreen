@@ -1,9 +1,9 @@
-"""Pydantic schemas for API request and response validation."""
+﻿"""Pydantic schemas for API request and response validation."""
 
 from datetime import datetime
 from math import isfinite
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 from app.core.config import get_settings
 
@@ -279,5 +279,163 @@ class PredictionResultResponse(BaseModel):
     threshold: float
     window_size: int
     channels: int
+
+    created_at: datetime
+
+
+# ============================================================
+# MULTICLASS XGBOOST PREDICTION SCHEMAS
+# ============================================================
+
+MULTICLASS_CLASS_NAMES = {
+    0: "Healthy",
+    1: "Parkinson's",
+    2: "Essential Tremor",
+    3: "Atypical Parkinsonism",
+    4: "Multiple Sclerosis",
+    5: "Other Movement Disorders",
+}
+
+MULTICLASS_CLASS_KEYS = set(MULTICLASS_CLASS_NAMES.values())
+
+
+class MulticlassPredictionCreate(BaseModel):
+    """Validated payload for storing a six-class XGBoost prediction."""
+
+    patient_id: str = Field(..., min_length=1, max_length=64)
+
+    predicted_label: int = Field(..., ge=0, le=5)
+
+    predicted_condition: str = Field(
+        ...,
+        min_length=1,
+        max_length=64,
+    )
+
+    class_probabilities: dict[str, float]
+
+    model_name: str = Field(..., min_length=1, max_length=128)
+    model_version: str = Field(..., min_length=1, max_length=32)
+
+    window_size: int = Field(..., gt=0)
+    channels: int = Field(..., gt=0)
+    sample_rate: float = Field(..., gt=0)
+
+    probabilities_calibrated: bool = False
+    research_only: bool = True
+
+    @field_validator("patient_id")
+    @classmethod
+    def validate_multiclass_patient_id(cls, value: str) -> str:
+        cleaned = value.strip()
+
+        if not cleaned:
+            raise ValueError("patient_id must not be empty")
+
+        return cleaned
+
+    @field_validator("predicted_condition")
+    @classmethod
+    def validate_multiclass_condition(cls, value: str) -> str:
+        cleaned = value.strip()
+
+        if cleaned not in MULTICLASS_CLASS_KEYS:
+            raise ValueError("Unknown multiclass prediction condition")
+
+        return cleaned
+
+    @field_validator("model_name", "model_version")
+    @classmethod
+    def validate_model_metadata(cls, value: str) -> str:
+        cleaned = value.strip()
+
+        if not cleaned:
+            raise ValueError("Model metadata must not be empty")
+
+        return cleaned
+
+    @field_validator("sample_rate")
+    @classmethod
+    def validate_sample_rate(cls, value: float) -> float:
+        return _validate_finite_float(value, "sample_rate")
+
+    @field_validator("class_probabilities")
+    @classmethod
+    def validate_class_probabilities(
+        cls,
+        value: dict[str, float],
+    ) -> dict[str, float]:
+
+        if set(value.keys()) != MULTICLASS_CLASS_KEYS:
+            raise ValueError(
+                "class_probabilities must contain exactly the six "
+                "configured class names"
+            )
+
+        cleaned = {}
+
+        for class_name, probability in value.items():
+            finite_probability = _validate_finite_float(
+                probability,
+                f"class_probabilities[{class_name}]",
+            )
+
+            if not 0.0 <= finite_probability <= 1.0:
+                raise ValueError(
+                    f"Probability for {class_name} must be between 0 and 1"
+                )
+
+            cleaned[class_name] = finite_probability
+
+        if abs(sum(cleaned.values()) - 1.0) > 1e-5:
+            raise ValueError(
+                "Class probabilities must sum to approximately 1.0"
+            )
+
+        return cleaned
+
+    @model_validator(mode="after")
+    def validate_label_condition_consistency(self):
+        expected_condition = MULTICLASS_CLASS_NAMES[self.predicted_label]
+
+        if self.predicted_condition != expected_condition:
+            raise ValueError(
+                "predicted_condition does not match predicted_label"
+            )
+
+        if self.probabilities_calibrated:
+            raise ValueError(
+                "The current research model has not been calibrated"
+            )
+
+        if not self.research_only:
+            raise ValueError(
+                "The current model must be marked as research_only"
+            )
+
+        return self
+
+
+class MulticlassPredictionResponse(BaseModel):
+    """Stored multiclass prediction returned by the API."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    patient_id: str
+
+    predicted_label: int
+    predicted_condition: str
+    class_probabilities: dict[str, float]
+
+    model_name: str
+    model_version: str
+
+    window_size: int
+    channels: int
+    sample_rate: float
+
+    probabilities_calibrated: bool
+    research_only: bool
 
     created_at: datetime

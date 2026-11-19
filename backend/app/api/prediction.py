@@ -23,6 +23,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.api.dependencies import ensure_patient_access, get_current_user
+from app.database.auth_models import User
 from app.database.database import get_db
 from app.database.schemas import (
     PredictionResultCreate,
@@ -174,6 +176,7 @@ def prediction_status() -> dict[str, object]:
 )
 def predict(
     request: PredictionRequest,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> PredictionResponse:
     """
@@ -182,6 +185,22 @@ def predict(
     The prediction is associated with the supplied patient
     and persisted in the prediction_results database table.
     """
+
+    patient_id = request.patient_id.strip()
+
+    if not patient_id:
+        raise HTTPException(
+            status_code=400,
+            detail="patient_id must not be empty.",
+        )
+
+    if not patient_exists(db, patient_id):
+        raise HTTPException(
+            status_code=404,
+            detail=f"Patient '{patient_id}' not found",
+        )
+
+    ensure_patient_access(patient_id, current_user, db)
 
     try:
         # ----------------------------------------------------
@@ -197,7 +216,7 @@ def predict(
         # ----------------------------------------------------
 
         prediction_payload = PredictionResultCreate(
-            patient_id=request.patient_id,
+            patient_id=patient_id,
             probability=result["probability"],
             predicted_label=result["predicted_label"],
             predicted_condition=result["predicted_condition"],
@@ -291,6 +310,7 @@ def predict(
 )
 def predict_from_stored_sensors(
     patient_id: str,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> SensorPipelinePredictionResponse:
     """
@@ -330,6 +350,8 @@ def predict_from_stored_sensors(
             status_code=404,
             detail=f"Patient '{cleaned_patient_id}' not found",
         )
+
+    ensure_patient_access(cleaned_patient_id, current_user, db)
 
     try:
         # ----------------------------------------------------
@@ -424,6 +446,7 @@ def prediction_history(
     start_time: datetime | None = None,
     end_time: datetime | None = None,
     limit: int = 100,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[PredictionResultResponse]:
     """
@@ -439,6 +462,14 @@ def prediction_history(
             status_code=400,
             detail="patient_id must not be empty.",
         )
+
+    if not patient_exists(db, cleaned_patient_id):
+        raise HTTPException(
+            status_code=404,
+            detail=f"Patient '{cleaned_patient_id}' not found",
+        )
+
+    ensure_patient_access(cleaned_patient_id, current_user, db)
 
     try:
         results = get_prediction_results(

@@ -1,4 +1,4 @@
-"""SQLAlchemy engine, session factory, and FastAPI database dependency."""
+﻿"""SQLAlchemy engine, session factory, and FastAPI database dependency."""
 
 from collections.abc import Generator
 
@@ -14,29 +14,41 @@ class Base(DeclarativeBase):
 
 def _build_engine():
     settings = get_settings()
+
     connect_args = (
         {"check_same_thread": False}
         if settings.database_url.startswith("sqlite")
         else {}
     )
-    return create_engine(settings.database_url, connect_args=connect_args)
+
+    return create_engine(
+        settings.database_url,
+        connect_args=connect_args,
+    )
 
 
 engine = _build_engine()
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine,
+)
 
 
 def init_db() -> None:
-    """Create database tables if they do not already exist."""
-    # Import models so they are registered with Base.metadata.
-    from app.database import models  # noqa: F401
+    """Create all registered database tables if they do not exist."""
+
+    from app.database import auth_models, models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
 
 
 def get_db() -> Generator[Session, None, None]:
     """Yield a database session for FastAPI dependency injection."""
+
     db = SessionLocal()
+
     try:
         yield db
     finally:

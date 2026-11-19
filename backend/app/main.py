@@ -1,4 +1,4 @@
-"""FastAPI application entry point."""
+﻿"""FastAPI application entry point."""
 
 import logging
 from contextlib import asynccontextmanager
@@ -9,31 +9,29 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import __version__
+from app.api.auth import router as auth_router
 from app.api.health import router as health_router
+from app.api.multiclass_prediction import router as multiclass_prediction_router
 from app.api.patient import router as patient_router
 from app.api.prediction import router as prediction_router
 from app.api.sensor import router as sensor_router
 from app.core.config import get_settings
 from app.database.database import init_db
 from app.services.prediction_service import prediction_service
+from app.services.xgboost_prediction_service import xgboost_prediction_service
 from app.utils.logging_config import setup_logging
+
 
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Initialize resources on startup and clean up on shutdown."""
+    """Initialize application resources and load prediction models."""
 
     settings = get_settings()
 
-    # ========================================================
-    # LOGGING
-    # ========================================================
-
-    setup_logging(
-        "DEBUG" if settings.debug else "INFO"
-    )
+    setup_logging("DEBUG" if settings.debug else "INFO")
 
     logger.info(
         "Starting %s v%s (%s)",
@@ -42,54 +40,26 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         settings.app_env,
     )
 
-    # ========================================================
-    # DATABASE
-    # ========================================================
-
     init_db()
-
-    logger.info(
-        "Database initialized (tables created if missing)"
-    )
-
-    # ========================================================
-    # CNN MODEL
-    # ========================================================
+    logger.info("Database initialized (tables created if missing).")
 
     try:
         prediction_service.load_model()
-
-        logger.info(
-            "CNN prediction model loaded successfully."
-        )
-
+        logger.info("CNN prediction model loaded successfully.")
     except Exception:
-        logger.exception(
-            "Failed to load CNN prediction model."
-        )
+        logger.exception("Failed to load CNN prediction model.")
+        logger.warning("CNN prediction service is unavailable.")
 
-        # We do not stop the API completely.
-        # The /prediction/status endpoint can still report
-        # that the model is unavailable.
-        logger.warning(
-            "NeuroScreen API started, but CNN prediction "
-            "service is unavailable."
-        )
-
-    # ========================================================
-    # APPLICATION RUNNING
-    # ========================================================
+    try:
+        xgboost_prediction_service.load_model()
+        logger.info("XGBoost prediction model loaded successfully.")
+    except Exception:
+        logger.exception("Failed to load XGBoost prediction model.")
+        logger.warning("XGBoost prediction service is unavailable.")
 
     yield
 
-    # ========================================================
-    # SHUTDOWN
-    # ========================================================
-
-    logger.info(
-        "Shutting down %s",
-        settings.app_name,
-    )
+    logger.info("Shutting down %s", settings.app_name)
 
 
 def create_app() -> FastAPI:
@@ -108,37 +78,37 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # ========================================================
-    # CORS
-    # ========================================================
+    allowed_origins = [
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+    ]
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origin_list,
+        allow_origins=allowed_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
 
-    # ========================================================
-    # API ROUTERS
-    # ========================================================
-
+    # Core APIs
     app.include_router(health_router)
     app.include_router(patient_router)
     app.include_router(sensor_router)
-    app.include_router(prediction_router)
 
-    # ========================================================
-    # GLOBAL EXCEPTION HANDLER
-    # ========================================================
+    # Authentication API
+    app.include_router(auth_router)
+
+    # Existing prediction APIs
+    app.include_router(prediction_router)
+    app.include_router(multiclass_prediction_router)
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(
         request: Request,
         exc: Exception,
     ) -> JSONResponse:
-        """Handle unexpected application errors."""
+        """Log and return a safe response for unexpected errors."""
 
         logger.exception(
             "Unhandled error on %s %s",
