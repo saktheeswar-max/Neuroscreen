@@ -1,0 +1,88 @@
+{
+    "project": "NeuroScreen",
+    "model_name": "Final PADS Multiclass XGBoost",
+    "model_version": "1.0.0",
+    "created_at_utc": "2026-11-15T12:23:15.203850+00:00",
+    "model_format": "XGBoost JSON",
+    "model_file": "model.json",
+    "dataset": {
+        "name": "PADS",
+        "feature_file": "frequency_domain_features.csv",
+        "sha256": "f20f2f16fd707654c1dae82ff1357d7ad73df9b7ca6db5cd71201ca7e3a29a45",
+        "windows": 42210,
+        "participants": 469,
+        "features": 96,
+        "sampling_rate_hz": 100,
+        "window_samples": 512,
+        "window_duration_seconds": 5.12,
+        "channels": [
+            "acc_x",
+            "acc_y",
+            "acc_z",
+            "gyro_x",
+            "gyro_y",
+            "gyro_z"
+        ]
+    },
+    "classes": {
+        "0": "Healthy",
+        "1": "Parkinson's",
+        "2": "Essential Tremor",
+        "3": "Atypical Parkinsonism",
+        "4": "Multiple Sclerosis",
+        "5": "Other Movement Disorders"
+    },
+    "class_distribution_windows": {
+        "Healthy": 7110,
+        "Parkinson's": 24840,
+        "Essential Tremor": 2520,
+        "Atypical Parkinsonism": 1350,
+        "Multiple Sclerosis": 990,
+        "Other Movement Disorders": 5400
+    },
+    "class_distribution_participants": {
+        "Healthy": 79,
+        "Parkinson's": 276,
+        "Essential Tremor": 28,
+        "Atypical Parkinsonism": 15,
+        "Multiple Sclerosis": 11,
+        "Other Movement Disorders": 60
+    },
+    "training": {
+        "training_data": "All 469 PADS participants",
+        "validation_data_used": false,
+        "independent_test_data_used": false,
+        "sample_weighting": "compute_sample_weight(class_weight='balanced')",
+        "random_state": 42,
+        "configuration": {
+            "n_estimators": 250,
+            "max_depth": 5,
+            "learning_rate": 0.05,
+            "subsample": 0.8,
+            "colsample_bytree": 0.8,
+            "min_child_weight": 3,
+            "reg_lambda": 2.0,
+            "objective": "multi:softprob",
+            "num_class": 6,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "n_jobs": 4,
+            "random_state": 42,
+            "verbosity": 0
+        }
+    },
+    "software_versions": {
+        "python": "3.11.9",
+        "numpy": "2.4.6",
+        "pandas": "2.3.3",
+        "scikit_learn": "1.9.0",
+        "scipy": "1.17.1",
+        "xgboost": "3.2.0"
+    },
+    "research_evaluation": {
+        "method": "Separate five-fold patient-level evaluation",
+        "final_model_independent_test_score": null,
+        "note": "This model was trained on the complete PADS dataset. Its training data must not be used to claim independent test performance. Refer to the separate five-fold research evaluation for performance estimates."
+    },
+    "intended_use": "Research prototype for movement-signal analysis. Not a clinically validated diagnostic device."
+}
