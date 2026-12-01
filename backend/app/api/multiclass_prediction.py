@@ -250,6 +250,41 @@ def predict_multiclass_from_sensors(
     )
 
 
+@router.post(
+    "/predict-3class-from-sensors/{patient_id}",
+    summary="Run 3-class clinical grouping XGBoost prediction from latest sensors",
+)
+def predict_3class_from_stored_sensors(
+    patient_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Run the improved 3-class XGBoost model (Healthy / PD / Non-PD Movement Disorders)."""
+    cleaned_patient_id = patient_id.strip()
+    if not cleaned_patient_id:
+        raise HTTPException(status_code=400, detail="patient_id must not be empty.")
+    if not patient_exists(db, cleaned_patient_id):
+        raise HTTPException(status_code=404, detail=f"Patient '{cleaned_patient_id}' not found")
+
+    ensure_patient_access(cleaned_patient_id, current_user, db)
+    _ensure_model_loaded()
+
+    try:
+        sensor_window = get_latest_sensor_window(
+            db,
+            cleaned_patient_id,
+            window_size=WINDOW_SIZE,
+            sample_rate=float(SAMPLING_RATE),
+        )
+        result = xgboost_prediction_service.predict_3class(sensor_window)
+        result["patient_id"] = cleaned_patient_id
+        return result
+    except PatientNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.get(
     "/results/{patient_id}",
     response_model=list[MulticlassPredictionResponse],

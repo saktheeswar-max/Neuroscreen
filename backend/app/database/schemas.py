@@ -583,6 +583,8 @@ class InferenceStatusResponse(BaseModel):
     signal_quality_label: str = "Poor"
     signal_quality_issues: list[str] = Field(default_factory=list)
     xai_top_features: list[dict[str, object]] = Field(default_factory=list)
+    motor_symptom_profile: dict[str, object] = Field(default_factory=dict)
+    multi_condition_indicators: list[dict[str, object]] = Field(default_factory=list)
 
 
 class ScreeningAlertResponse(BaseModel):

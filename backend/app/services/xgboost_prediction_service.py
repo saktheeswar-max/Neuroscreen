@@ -575,6 +575,61 @@ class XGBoostPredictionService:
             ),
         }
 
+    def predict_3class(self, sensor_window: Any) -> dict[str, Any]:
+        """
+        Run 3-class clinical grouping inference:
+          0: Healthy | 1: Parkinson's | 2: Non-PD Movement Disorders.
+        """
+        class_names_3 = [
+            "Healthy",
+            "Parkinson's",
+            "Non-PD Movement Disorders",
+        ]
+        model_3_path = (
+            Path(__file__).resolve().parents[3]
+            / "ai"
+            / "models"
+            / "experiments"
+            / "pads_xgboost_3class_v1"
+            / "xgboost_3class_model.json"
+        )
+        if model_3_path.exists():
+            if not self.feature_names:
+                self.load_model()
+            feature_vector = self.build_feature_vector(sensor_window)
+            clf3 = xgb.XGBClassifier()
+            clf3.load_model(str(model_3_path))
+            probs = np.asarray(clf3.predict_proba(feature_vector.reshape(1, -1))[0], dtype=np.float64)
+            model_label = "PADS 3-Class XGBoost (v1)"
+        else:
+            res6 = self.predict(sensor_window)
+            p6 = res6["class_probabilities"]
+            probs = np.array(
+                [
+                    p6["Healthy"],
+                    p6["Parkinson's"],
+                    p6["Essential Tremor"]
+                    + p6["Atypical Parkinsonism"]
+                    + p6["Multiple Sclerosis"]
+                    + p6["Other Movement Disorders"],
+                ],
+                dtype=np.float64,
+            )
+            model_label = "PADS 6-to-3 Aggregated XGBoost"
+
+        pred_idx = int(np.argmax(probs))
+        return {
+            "predicted_label": pred_idx,
+            "predicted_condition": class_names_3[pred_idx],
+            "class_probabilities": {
+                class_names_3[i]: float(probs[i]) for i in range(3)
+            },
+            "model_name": model_label,
+            "cv_macro_f1": 0.5961,
+            "cv_accuracy": 0.6480,
+            "research_only": True,
+        }
+
 
 # ============================================================
 # SINGLETON

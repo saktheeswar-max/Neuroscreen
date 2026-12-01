@@ -165,3 +165,103 @@ def test_patient_companion_medication_and_sos_endpoints(
     assert sos_res.status_code == 201
     assert sos_res.json()["alert_level"] == "critical"
     assert "12.97160" in sos_res.json()["message"]
+
+
+def test_motor_symptom_profile_separates_tremor_and_dyskinesia(
+    client: TestClient, db_session: Session, monkeypatch
+) -> None:
+    doc_headers = _doctor_headers(db_session, "motor-doc@example.com")
+    _create_patient(client, doc_headers, "MOT_P1")
+    _create_patient(client, doc_headers, "MOT_P2")
+    dev_headers = _device_headers(monkeypatch)
+
+    import math
+
+    base = datetime(2026, 2, 16, 10, 0, 0, tzinfo=timezone.utc)
+    # MOT_P1: 5 Hz rhythmic tremor
+    tremor_rows = [
+        {
+            "patient_id": "MOT_P1",
+            "timestamp": (base + timedelta(milliseconds=10 * i)).isoformat(),
+            "heart_rate": 74.0,
+            "spo2": 98.0,
+            "accel_x": 0.4 * math.sin(2 * math.pi * 5.0 * (i / 100.0)),
+            "accel_y": 0.1 + 0.03 * math.cos(2 * math.pi * 5.0 * (i / 100.0)),
+            "accel_z": 9.81 + 0.02 * math.sin(2 * math.pi * 5.0 * (i / 100.0)),
+            "gyro_x": 0.8 * math.sin(2 * math.pi * 5.0 * (i / 100.0)),
+            "gyro_y": 0.3 * math.cos(2 * math.pi * 5.0 * (i / 100.0)),
+            "gyro_z": 0.1 + 0.05 * math.sin(2 * math.pi * 5.0 * (i / 100.0)),
+        }
+        for i in range(512)
+    ]
+    assert client.post("/api/sensor-data/batch", json={"readings": tremor_rows}, headers=dev_headers).status_code == 201
+    st1 = client.get("/inference/status/MOT_P1", headers=doc_headers).json()
+    assert st1["motor_symptom_profile"]["dominant_motor_pattern"] == "Tremor-Dominant (3.5-7.5 Hz)"
+
+    # MOT_P2: irregular multi-frequency 1.2 + 2.3 + 3.0 Hz dyskinesia-like motion
+    dysk_rows = [
+        {
+            "patient_id": "MOT_P2",
+            "timestamp": (base + timedelta(milliseconds=10 * i)).isoformat(),
+            "heart_rate": 78.0,
+            "spo2": 98.0,
+            "accel_x": 0.6 * math.sin(2 * math.pi * 1.2 * (i / 100.0)),
+            "accel_y": 0.5 * math.cos(2 * math.pi * 2.4 * (i / 100.0)),
+            "accel_z": 9.81,
+            "gyro_x": 0.7 * math.sin(2 * math.pi * 1.3 * (i / 100.0)) + 0.5 * math.cos(2 * math.pi * 2.7 * (i / 100.0)),
+            "gyro_y": 0.6 * math.sin(2 * math.pi * 2.1 * (i / 100.0)),
+            "gyro_z": 0.4 * math.cos(2 * math.pi * 1.8 * (i / 100.0)),
+        }
+        for i in range(512)
+    ]
+    assert client.post("/api/sensor-data/batch", json={"readings": dysk_rows}, headers=dev_headers).status_code == 201
+    st2 = client.get("/inference/status/MOT_P2", headers=doc_headers).json()
+    assert st2["motor_symptom_profile"]["dominant_motor_pattern"] == "Dyskinesia-Like (0.5-3.5 Hz)"
+
+    res3 = client.post("/prediction/xgboost/predict-3class-from-sensors/MOT_P1", headers=doc_headers)
+    assert res3.status_code == 200
+    body3 = res3.json()
+    assert set(body3["class_probabilities"].keys()) == {
+        "Healthy",
+        "Parkinson's",
+        "Non-PD Movement Disorders",
+    }
+    assert abs(sum(body3["class_probabilities"].values()) - 1.0) < 1e-4
+
+
+def test_multi_condition_indicators_detect_apnea_fever_and_fall(
+    client: TestClient, db_session: Session, monkeypatch
+) -> None:
+    doc_headers = _doctor_headers(db_session, "multi-doc@example.com")
+    _create_patient(client, doc_headers, "MC_P1")
+    dev_headers = _device_headers(monkeypatch)
+
+    res = client.post(
+        "/api/sensor-data",
+        json={
+            "patient_id": "MC_P1",
+            "timestamp": datetime(2026, 2, 16, 23, 0, 0, tzinfo=timezone.utc).isoformat(),
+            "heart_rate": 106.0,
+            "spo2": 88.0,
+            "accel_x": 0.5,
+            "accel_y": 0.4,
+            "accel_z": 26.5,
+            "gyro_x": 0.5,
+            "gyro_y": 0.4,
+            "gyro_z": 0.3,
+            "skin_temp_c": 38.4,
+            "sleep_state": "light_sleep",
+            "event_flag": "fall",
+            "activity_mode": "resting",
+        },
+        headers=dev_headers,
+    )
+    assert res.status_code == 201
+
+    st = client.get("/inference/status/MC_P1", headers=doc_headers)
+    assert st.status_code == 200
+    items = {item["key"]: item for item in st.json()["multi_condition_indicators"]}
+    assert len(items) == 6
+    assert items["sleep_apnea"]["status"] == "Elevated"
+    assert items["fever_infection"]["status"] == "Elevated"
+    assert items["fall_syncope"]["status"] == "Elevated"

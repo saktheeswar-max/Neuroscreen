@@ -274,6 +274,8 @@ async function loadPatient(overridePatientId = null) {
 
         await loadXGBoostHistory();
 
+        await loadXGBoost3ClassSummary(patient.patient_id);
+
         await loadInferenceStatus(patient.patient_id);
 
         await loadBackendAlerts(patient.patient_id);
@@ -2117,6 +2119,8 @@ async function runXGBoostScreening() {
 
         displayXGBoostPrediction(result);
 
+        await loadXGBoost3ClassSummary(currentPatientId);
+
         await loadXGBoostHistory();
 
         refreshAlertsAndReport();
@@ -2149,6 +2153,40 @@ async function runXGBoostScreening() {
 
         button.textContent =
             "Run XGBoost Screening";
+    }
+}
+
+
+async function loadXGBoost3ClassSummary(patientId) {
+    if (!patientId || !$("xgb3ClassSummary")) return;
+    if (!Array.isArray(sensorData) || sensorData.length < 512) {
+        $("xgb3ClassSummary").innerHTML = '<p class="xgb-muted">Requires 512 continuous 100 Hz samples.</p>';
+        return;
+    }
+    try {
+        const res3 = await apiRequest(
+            `/prediction/xgboost/predict-3class-from-sensors/${encodeURIComponent(patientId)}`,
+            { method: "POST" }
+        );
+        const probs = res3.class_probabilities || {};
+        const order3 = ["Healthy", "Parkinson's", "Non-PD Movement Disorders"];
+        const bars = order3.map(cls => {
+            const val = Number(probs[cls]);
+            const pct = Number.isFinite(val) ? (val * 100).toFixed(1) : "N/A";
+            const w = Number.isFinite(val) ? Math.max(0, Math.min(100, val * 100)).toFixed(1) : "0";
+            return `
+                <div class="xgb-prob-row" style="margin-bottom:8px;">
+                    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;"><span>${escapeHtml(cls)}</span><strong>${pct}%</strong></div>
+                    <div class="xgb-prob-track"><span class="xgb-prob-fill" style="width:${w}%"></span></div>
+                </div>
+            `;
+        }).join("");
+        $("xgb3ClassSummary").innerHTML = `
+            <p style="margin:0 0 8px 0;font-size:13px;">Top 3-Class Output: <strong>${escapeHtml(res3.predicted_condition || "--")}</strong> <small>(${escapeHtml(res3.model_name || "3-Class")})</small></p>
+            ${bars}
+        `;
+    } catch (error) {
+        $("xgb3ClassSummary").innerHTML = `<p class="xgb-muted">${escapeHtml(error.message || "3-class window not ready.")}</p>`;
     }
 }
 
@@ -2489,11 +2527,39 @@ async function loadInferenceStatus(patientId) {
             const sqiLabel = statusData.signal_quality_label || "--";
             $("signalQualityStatus").textContent = `Signal Quality: ${sqiScore}% (${sqiLabel})`;
         }
+        if ($("motorSymptomStatus")) {
+            const mp = statusData.motor_symptom_profile || {};
+            const pat = mp.dominant_motor_pattern || "--";
+            const tSc = Number.isFinite(Number(mp.tremor_score)) ? Number(mp.tremor_score).toFixed(2) : "--";
+            const dSc = Number.isFinite(Number(mp.dyskinesia_score)) ? Number(mp.dyskinesia_score).toFixed(2) : "--";
+            $("motorSymptomStatus").textContent = `Motor: ${pat} · Tremor: ${tSc} · Dyskinesia: ${dSc}`;
+        }
         if ($("xaiFeaturesList")) {
             const feats = Array.isArray(statusData.xai_top_features) ? statusData.xai_top_features : [];
             $("xaiFeaturesList").innerHTML = feats.length
                 ? feats.map(f => `<li><strong>${escapeHtml(f.description || f.channel)}</strong> — ${Number(f.share_pct).toFixed(1)}% band share</li>`).join("")
                 : "<li>Awaiting 512-sample window analysis.</li>";
+        }
+        if ($("multiConditionGrid")) {
+            const conds = Array.isArray(statusData.multi_condition_indicators)
+                ? statusData.multi_condition_indicators
+                : [];
+            $("multiConditionGrid").innerHTML = conds.length
+                ? conds.map(c => {
+                    const st = String(c.status || "Low");
+                    const bg = st === "Elevated" ? "#fee2e2" : st === "Watch" ? "#fef3c7" : "#dcfce7";
+                    const fg = st === "Elevated" ? "#991b1b" : st === "Watch" ? "#92400e" : "#166534";
+                    return `
+                        <div style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:#fff;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                                <strong style="font-size:12px;">${escapeHtml(c.name)}</strong>
+                                <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:${bg};color:${fg};">${escapeHtml(st)}</span>
+                            </div>
+                            <small style="display:block;color:var(--muted,#64748b);font-size:11px;margin-top:3px;">${escapeHtml(c.detail || "")}</small>
+                        </div>
+                    `;
+                }).join("")
+                : '<p class="xgb-muted">Awaiting sensor window.</p>';
         }
     } catch (error) {
         console.error("Inference status error:", error);
@@ -2594,8 +2660,14 @@ function clearAlertsAndReport() {
     if ($("personalBaselineStatus")) {
         $("personalBaselineStatus").textContent = "Baseline: --";
     }
+    if ($("motorSymptomStatus")) {
+        $("motorSymptomStatus").textContent = "Motor Pattern: --";
+    }
     if ($("xaiFeaturesList")) {
         $("xaiFeaturesList").innerHTML = "<li>Awaiting 512-sample window analysis.</li>";
+    }
+    if ($("multiConditionGrid")) {
+        $("multiConditionGrid").innerHTML = '<p class="xgb-muted">Awaiting sensor window.</p>';
     }
     if ($("doctorNotesInput")) {
         $("doctorNotesInput").value = "";

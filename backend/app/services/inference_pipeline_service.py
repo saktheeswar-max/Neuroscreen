@@ -38,6 +38,8 @@ from app.services.prediction_service import WINDOW_SIZE, prediction_service
 from app.services.personal_baseline_service import evaluate_personal_baseline
 from app.services.sensor_service import get_latest_sensor_window
 from app.services.signal_quality_service import (
+    compute_motor_symptom_profile,
+    compute_multi_condition_indicators,
     compute_signal_quality,
     compute_xai_top_features,
 )
@@ -322,6 +324,8 @@ def get_inference_status(db: Session, patient_id: str) -> dict[str, Any]:
     sqi = compute_signal_quality(records)
     hz = readiness["estimated_hz"] or SAMPLING_RATE_HZ
     xai_features = compute_xai_top_features(records, sample_rate=hz, top_k=3)
+    motor_profile = compute_motor_symptom_profile(records, sample_rate=hz)
+    multi_conditions = compute_multi_condition_indicators(records)
 
     return {
         "patient_id": cleaned_id,
@@ -336,6 +340,8 @@ def get_inference_status(db: Session, patient_id: str) -> dict[str, Any]:
         "signal_quality_label": sqi["label"],
         "signal_quality_issues": sqi["issues"],
         "xai_top_features": xai_features,
+        "motor_symptom_profile": motor_profile,
+        "multi_condition_indicators": multi_conditions,
     }
 
 
