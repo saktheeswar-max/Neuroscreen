@@ -1,0 +1,67 @@
+task,class,precision,recall,f1_score,support
+CrossArms,Healthy,0.0,0.0,0.0,96
+CrossArms,Parkinson's,0.5938069216757741,0.9878787878787879,0.7417519908987485,330
+CrossArms,Essential Tremor,0.13333333333333333,0.06666666666666667,0.08888888888888889,30
+CrossArms,Atypical Parkinsonism,0.0,0.0,0.0,18
+CrossArms,Multiple Sclerosis,0.0,0.0,0.0,18
+CrossArms,Other Movement Disorders,0.0,0.0,0.0,72
+DrinkGlas,Healthy,0.0,0.0,0.0,96
+DrinkGlas,Parkinson's,0.5927927927927928,0.996969696969697,0.7435028248587571,330
+DrinkGlas,Essential Tremor,0.0,0.0,0.0,30
+DrinkGlas,Atypical Parkinsonism,0.0,0.0,0.0,18
+DrinkGlas,Multiple Sclerosis,0.0,0.0,0.0,18
+DrinkGlas,Other Movement Disorders,1.0,0.013888888888888888,0.0273972602739726,72
+Entrainment,Healthy,0.0,0.0,0.0,224
+Entrainment,Parkinson's,0.5900865460267506,0.974025974025974,0.7349338559529642,770
+Entrainment,Essential Tremor,0.1111111111111111,0.07142857142857142,0.08695652173913043,70
+Entrainment,Atypical Parkinsonism,0.0,0.0,0.0,42
+Entrainment,Multiple Sclerosis,0.0,0.0,0.0,42
+Entrainment,Other Movement Disorders,0.0,0.0,0.0,168
+HoldWeight,Healthy,0.0,0.0,0.0,96
+HoldWeight,Parkinson's,0.5977859778597786,0.9818181818181818,0.7431192660550459,330
+HoldWeight,Essential Tremor,0.4090909090909091,0.3,0.34615384615384615,30
+HoldWeight,Atypical Parkinsonism,0.0,0.0,0.0,18
+HoldWeight,Multiple Sclerosis,0.0,0.0,0.0,18
+HoldWeight,Other Movement Disorders,0.0,0.0,0.0,72
+LiftHold,Healthy,0.0,0.0,0.0,96
+LiftHold,Parkinson's,0.5935251798561151,1.0,0.744920993227991,330
+LiftHold,Essential Tremor,0.5,0.1,0.16666666666666666,30
+LiftHold,Atypical Parkinsonism,0.0,0.0,0.0,18
+LiftHold,Multiple Sclerosis,0.0,0.0,0.0,18
+LiftHold,Other Movement Disorders,0.0,0.0,0.0,72
+PointFinger,Healthy,1.0,0.010416666666666666,0.020618556701030927,96
+PointFinger,Parkinson's,0.5985401459854015,0.9939393939393939,0.7471526195899773,330
+PointFinger,Essential Tremor,0.0,0.0,0.0,30
+PointFinger,Atypical Parkinsonism,0.0,0.0,0.0,18
+PointFinger,Multiple Sclerosis,0.0,0.0,0.0,18
+PointFinger,Other Movement Disorders,0.0,0.0,0.0,72
+Relaxed,Healthy,0.0,0.0,0.0,224
+Relaxed,Parkinson's,0.5796766743648961,0.977922077922078,0.7278878685355245,770
+Relaxed,Essential Tremor,0.0,0.0,0.0,70
+Relaxed,Atypical Parkinsonism,0.0,0.0,0.0,42
+Relaxed,Multiple Sclerosis,0.0,0.0,0.0,42
+Relaxed,Other Movement Disorders,0.0,0.0,0.0,168
+RelaxedTask,Healthy,0.0,0.0,0.0,224
+RelaxedTask,Parkinson's,0.5778816199376947,0.9636363636363636,0.7224926971762414,770
+RelaxedTask,Essential Tremor,0.03333333333333333,0.014285714285714285,0.02,70
+RelaxedTask,Atypical Parkinsonism,0.0,0.0,0.0,42
+RelaxedTask,Multiple Sclerosis,0.0,0.0,0.0,42
+RelaxedTask,Other Movement Disorders,0.0,0.0,0.0,168
+StretchHold,Healthy,0.0,0.0,0.0,96
+StretchHold,Parkinson's,0.5881294964028777,0.990909090909091,0.7381489841986456,330
+StretchHold,Essential Tremor,0.14285714285714285,0.03333333333333333,0.05405405405405406,30
+StretchHold,Atypical Parkinsonism,0.0,0.0,0.0,18
+StretchHold,Multiple Sclerosis,0.0,0.0,0.0,18
+StretchHold,Other Movement Disorders,0.0,0.0,0.0,72
+TouchIndex,Healthy,0.625,0.052083333333333336,0.09615384615384616,96
+TouchIndex,Parkinson's,0.6,0.9818181818181818,0.7448275862068966,330
+TouchIndex,Essential Tremor,0.25,0.13333333333333333,0.17391304347826086,30
+TouchIndex,Atypical Parkinsonism,0.0,0.0,0.0,18
+TouchIndex,Multiple Sclerosis,0.0,0.0,0.0,18
+TouchIndex,Other Movement Disorders,0.0,0.0,0.0,72
+TouchNose,Healthy,0.0,0.0,0.0,96
+TouchNose,Parkinson's,0.5952813067150635,0.9939393939393939,0.7446083995459705,330
+TouchNose,Essential Tremor,0.38461538461538464,0.16666666666666666,0.23255813953488372,30
+TouchNose,Atypical Parkinsonism,0.0,0.0,0.0,18
+TouchNose,Multiple Sclerosis,0.0,0.0,0.0,18
+TouchNose,Other Movement Disorders,0.0,0.0,0.0,72

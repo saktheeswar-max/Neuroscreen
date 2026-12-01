@@ -275,6 +275,11 @@ class PredictionService:
 
         probability = float(prediction[0][0])
 
+        if not np.isfinite(probability):
+            raise RuntimeError(
+                "CNN model returned a non-finite probability."
+            )
+
         # Keep probability safely within [0, 1].
         probability = float(
             np.clip(probability, 0.0, 1.0)

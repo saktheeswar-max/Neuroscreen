@@ -187,3 +187,36 @@ def test_duplicate_patient_id_returns_409(client, db_session):
 
     second = client.post("/api/patients", json=payload, headers=headers)
     assert second.status_code == 409
+
+
+def test_list_patients_requires_authentication(client):
+    response = client.get("/api/patients")
+    assert response.status_code == 401
+
+
+def test_doctor_lists_only_assigned_patients(client, db_session):
+    doctor_a = create_doctor_headers(db_session, "list-doc-a@example.com")
+    doctor_b = create_doctor_headers(db_session, "list-doc-b@example.com")
+
+    create_patient_record(client, doctor_a, "LIST-A-01")
+    create_patient_record(client, doctor_a, "LIST-A-02")
+    create_patient_record(client, doctor_b, "LIST-B-01")
+
+    res_a = client.get("/api/patients", headers=doctor_a)
+    assert res_a.status_code == 200
+    assert [p["patient_id"] for p in res_a.json()] == ["LIST-A-01", "LIST-A-02"]
+
+    res_b = client.get("/api/patients", headers=doctor_b)
+    assert res_b.status_code == 200
+    assert [p["patient_id"] for p in res_b.json()] == ["LIST-B-01"]
+
+
+def test_patient_lists_only_own_record(client, db_session):
+    doctor = create_doctor_headers(db_session, "list-doc-pat@example.com")
+    create_patient_record(client, doctor, "LIST-PAT-01")
+    create_patient_record(client, doctor, "LIST-PAT-02")
+
+    patient_headers = create_patient_headers(db_session, "LIST-PAT-01")
+    res = client.get("/api/patients", headers=patient_headers)
+    assert res.status_code == 200
+    assert [p["patient_id"] for p in res.json()] == ["LIST-PAT-01"]

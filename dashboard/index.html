@@ -9,6 +9,8 @@
 
     <title>NeuroScreen | IoT Neurological Monitoring</title>
 
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232563eb'%3E%3Cpath d='M9 3a3 3 0 0 0-3 3v1a3 3 0 0 0-2 3v2a3 3 0 0 0 2 3v2a3 3 0 0 0 3 3h2V3H9Zm6 0a3 3 0 0 1 3 3v1a3 3 0 0 1 2 3v2a3 3 0 0 1-2 3v2a3 3 0 0 1-3 3h-2V3h2Z'/%3E%3C/svg%3E">
+
     <link rel="stylesheet" href="style.css">
 
     <!-- Chart.js -->
@@ -88,7 +90,10 @@
 </section>
 
 <section id="accountBar" class="account-bar" hidden>
-    <span>Signed in as <strong id="accountEmail"></strong></span>
+    <div class="account-identity">
+        <span id="accountRoleBadge" class="role-badge">USER</span>
+        <span>Signed in as <strong id="accountEmail"></strong></span>
+    </div>
     <button id="logoutButton" type="button" class="logout-button">
         Sign Out
     </button>
@@ -105,28 +110,42 @@
 
         <div class="patient-input-area">
 
-            <label for="patientId">
-                Patient ID
-            </label>
+            <div id="doctorPatientControls">
+                <label for="assignedPatientsSelect">
+                    Assigned Patients &amp; Patient Lookup
+                </label>
 
-            <div class="patient-input-row">
+                <div class="patient-input-row">
 
-                <input
-                    id="patientId"
-                    type="text"
-                    value="P001"
-                    placeholder="Enter patient ID"
-                    autocomplete="off"
-                >
+                    <select
+                        id="assignedPatientsSelect"
+                        aria-label="Assigned patients"
+                    >
+                        <option value="">Select an assigned patient...</option>
+                    </select>
 
-                <button
-                    id="loadPatientButton"
-                    class="primary-button"
-                    type="button"
-                >
-                    Load Patient
-                </button>
+                    <input
+                        id="patientId"
+                        type="text"
+                        value=""
+                        placeholder="Enter assigned patient ID"
+                        autocomplete="off"
+                    >
 
+                    <button
+                        id="loadPatientButton"
+                        class="primary-button"
+                        type="button"
+                    >
+                        Load Patient
+                    </button>
+
+                </div>
+            </div>
+
+            <div id="patientPortalBanner" class="patient-portal-banner" hidden>
+                <strong>Personal Patient Portal</strong>
+                <span>Showing only your own profile, simulated sensor trends, and screening records.</span>
             </div>
 
             <p
@@ -248,6 +267,43 @@
                 </div>
             </div>
 
+        </div>
+
+        <div class="device-status-bar">
+            <div class="device-status-item">
+                <span class="summary-label">Wearable Connection (Simulated)</span>
+                <strong id="deviceConnectionStatus">Simulated stream · Hardware pending</strong>
+            </div>
+            <div class="device-status-item">
+                <span class="summary-label">Window Sampling Rate</span>
+                <strong id="deviceSamplingRate">--</strong>
+            </div>
+            <div class="device-status-item">
+                <span class="summary-label">Latest Reading Timestamp</span>
+                <strong id="deviceLastSampleTime">--</strong>
+            </div>
+            <div class="device-status-item">
+                <span class="summary-label">Automated Cloud Inference</span>
+                <strong id="autoInferenceStatus">--</strong>
+                <small id="signalQualityStatus" style="display:block;color:var(--muted,#64748b);font-size:11px;margin-top:2px;">SQI: --</small>
+                <small id="personalBaselineStatus" style="display:block;color:var(--muted,#64748b);font-size:11px;margin-top:2px;">Baseline: --</small>
+            </div>
+            <div class="device-status-item">
+                <span class="summary-label">Wearable GPS &amp; Safety</span>
+                <strong id="patientGpsCoords">No GPS fix yet</strong>
+                <small id="patientGpsMeta" style="display:block;color:var(--muted,#64748b);font-size:11px;margin-top:2px;">--</small>
+                <a id="patientMapLink" href="#" target="_blank" rel="noopener noreferrer" hidden style="font-size:12px;font-weight:600;color:#2563eb;display:inline-block;margin-top:4px;">Open Live Map ↗</a>
+            </div>
+            <div class="device-status-item">
+                <span class="summary-label">Daily Mobility &amp; Activity</span>
+                <strong id="patientSteps">-- steps</strong>
+                <small id="patientActivityMeta" style="display:block;color:var(--muted,#64748b);font-size:11px;margin-top:2px;">Distance: -- · Mode: --</small>
+            </div>
+            <div class="device-status-item">
+                <span class="summary-label">Wellness, Sleep &amp; Medical ID</span>
+                <strong id="patientSkinTemp">-- °C · Sleep: --</strong>
+                <small id="patientMedicalIdMeta" style="display:block;color:var(--muted,#64748b);font-size:11px;margin-top:2px;">Emergency ID: --</small>
+            </div>
         </div>
 
     </section>
@@ -625,23 +681,34 @@
                         </span>
                     </div>
 
-                    <div class="axis-legend">
+                    <div class="chart-header-actions">
+                        <button
+                            id="accelCenterToggle"
+                            type="button"
+                            class="chart-toggle-btn"
+                            aria-pressed="false"
+                        >
+                            Mean-Center Axes
+                        </button>
 
-                        <span class="legend-item">
-                            <i class="legend-dot accel-x"></i>
-                            X
-                        </span>
+                        <div class="axis-legend">
 
-                        <span class="legend-item">
-                            <i class="legend-dot accel-y"></i>
-                            Y
-                        </span>
+                            <span class="legend-item">
+                                <i class="legend-dot accel-x"></i>
+                                X
+                            </span>
 
-                        <span class="legend-item">
-                            <i class="legend-dot accel-z"></i>
-                            Z
-                        </span>
+                            <span class="legend-item">
+                                <i class="legend-dot accel-y"></i>
+                                Y
+                            </span>
 
+                            <span class="legend-item">
+                                <i class="legend-dot accel-z"></i>
+                                Z
+                            </span>
+
+                        </div>
                     </div>
 
                 </div>
@@ -692,6 +759,36 @@
 
                 <div class="chart-wrapper movement-chart">
                     <canvas id="gyroscopeChart"></canvas>
+                </div>
+
+            </article>
+
+            <!-- TREMOR FREQUENCY SPECTRUM (PSD) -->
+
+            <article class="chart-panel large-chart">
+
+                <div class="chart-header">
+
+                    <div>
+                        <h3>
+                            Tremor Frequency Spectrum (0–20 Hz)
+                        </h3>
+
+                        <span>
+                            Dominant 3–8 Hz Parkinsonian tremor band highlighted
+                        </span>
+                    </div>
+
+                    <div class="axis-legend">
+                        <span class="legend-item">
+                            <strong id="dominantTremorFreq">Peak: -- Hz</strong>
+                        </span>
+                    </div>
+
+                </div>
+
+                <div class="chart-wrapper movement-chart">
+                    <canvas id="tremorSpectrumChart"></canvas>
                 </div>
 
             </article>
@@ -1068,6 +1165,13 @@
                     <p class="xgb-muted">Awaiting prediction.</p>
                 </div>
 
+                <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+                    <strong style="font-size:12px;letter-spacing:0.04em;">EXPLAINABLE AI (XAI) — TOP FREQUENCY DRIVERS</strong>
+                    <ul id="xaiFeaturesList" style="margin:6px 0 0 16px;font-size:12px;color:var(--muted,#475569);">
+                        <li>Awaiting 512-sample window analysis.</li>
+                    </ul>
+                </div>
+
             </div>
 
 
@@ -1215,6 +1319,71 @@
                 </table>
 
             </div>
+
+        </div>
+
+        <div class="chart-panel large-chart" style="margin-top:18px;">
+            <div class="chart-header">
+                <div>
+                    <h3>Longitudinal Screening Trend</h3>
+                    <span>CNN Parkinson's Score (%) across stored sessions</span>
+                </div>
+            </div>
+            <div class="chart-wrapper" style="height:220px;">
+                <canvas id="longitudinalTrendChart"></canvas>
+            </div>
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================
+         SCREENING ALERTS & REPORT SUMMARY
+    ========================================================= -->
+
+    <section class="section phase4-panels">
+
+        <div class="phase4-grid">
+
+            <article class="phase4-card">
+                <div class="section-heading">
+                    <div>
+                        <span class="section-kicker">NOTIFICATIONS &amp; FLAGS</span>
+                        <h2>Screening Alerts</h2>
+                    </div>
+                    <span id="notificationCount" class="history-count">0 alerts</span>
+                </div>
+
+                <ul id="notificationsList" class="notifications-list">
+                    <li class="notification-item info">
+                        Load a patient to review sensor bounds and screening flags.
+                    </li>
+                </ul>
+            </article>
+
+            <article class="phase4-card">
+                <div class="section-heading">
+                    <div>
+                        <span class="section-kicker">EXPORTABLE SUMMARY</span>
+                        <h2>Screening Report</h2>
+                    </div>
+                    <div class="report-actions">
+                        <button id="downloadReportButton" type="button" class="logout-button" disabled>
+                            Download TXT
+                        </button>
+                        <button id="printReportButton" type="button" class="logout-button" disabled>
+                            Export PDF / Print
+                        </button>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:10px;">
+                    <label for="doctorNotesInput" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Clinician Observation Notes</label>
+                    <textarea id="doctorNotesInput" rows="2" placeholder="Optional clinical observations (included in exported report)..." style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);font-family:inherit;font-size:12px;resize:vertical;"></textarea>
+                </div>
+
+                <pre id="reportPreview" class="report-preview">Load a patient to generate a non-diagnostic screening summary report.</pre>
+            </article>
 
         </div>
 

@@ -1,0 +1,14 @@
+normalized_id,recording_files,patient_id,sample_rate,read_ok,calib_ok
+adveyndl,1,AdVEYndl,100.0,True,True
+askildec,1,ASKildeC,100.0,True,True
+atryponi,2,atRYponi,100.0,True,False
+aviverep,2,AViVereP,100.0,True,True
+ententio,1,EnTenTiO,100.0,True,True
+helemens,1,Helemens,100.0,True,True
+icineber,1,iciNebER,100.0,True,True
+raircica,2,rAiRcicA,100.0,True,False
+regebit,2,RegeBiT,100.0,True,True
+steravel,2,steravel,100.0,True,True
+tatendle,2,tAteNDLe,100.0,True,True
+umustrop,3,UMustRop,100.0,True,True
+unthylan,2,UnTHYLAN,100.0,True,True

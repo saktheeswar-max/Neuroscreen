@@ -1,0 +1,17 @@
+PatientID,RandomID,Criteria,Age_onset,Age_dopa_onset,Initial_Symptom,Side_onset
+2,atRYpONi,Probable,44.0,45.0,Δυσκολία στη βάδιση,L
+3,iciNebER,Probable,52.0,54.0,Τρόμος,L
+4,UMustRop,Probable,52.0,54.0,Δυσκολία Βάδισης,R
+5,rAiRcicA,Probable,45.0,47.0,Δυσκολία χρήσης ΔΕ χεριού,R
+6,HAvEROUt,Probable,44.0,49.0,Δυσκολία στη χρήση του ΔΕ χεριού,R
+7,EnTenTiO,Probable,35.0,42.0,Βραδυκινησία,R
+8,ASKildeC,Probable,62.0,64.0,Τρόμος,R
+9,Helemens,Probable,48.0,50.0,Τρόμος,L
+10,ePUndreN,Probable,44.0,44.0,Τρόμος,L
+11,tAteNDLe,Possible,62.0,64.0,,L
+12,AdVEYndl,Possible,48.0,48.0,Δυσχρησία Άνω Άκρων,L
+13,UnTHYLAN,Probable,60.0,61.0,Δυσκολία στη βάδιση,L
+14,sTeravEl,Possible,,,,
+15,AVivereP,Possible,45.0,52.0,Τρόμος,R
+16,RegeBiT,Possible,70.0,71.0,Λεπτές κινήσεις,R
+17,hSaTzwQs,,,,,

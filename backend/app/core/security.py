@@ -8,7 +8,6 @@ from pwdlib import PasswordHash
 from app.core.config import get_settings
 
 
-settings = get_settings()
 password_hash = PasswordHash.recommended()
 
 
@@ -36,6 +35,7 @@ def create_access_token(
     subject: str,
     expires_delta: timedelta | None = None,
 ) -> str:
+    settings = get_settings()
     secret = settings.jwt_secret_key
 
     if not secret or len(secret) < 32:
@@ -68,6 +68,7 @@ def create_access_token(
 
 
 def decode_access_token(token: str) -> dict[str, Any]:
+    settings = get_settings()
     secret = settings.jwt_secret_key
 
     if not secret or len(secret) < 32:

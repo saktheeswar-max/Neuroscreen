@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -445,7 +445,7 @@ def prediction_history(
     patient_id: str,
     start_time: datetime | None = None,
     end_time: datetime | None = None,
-    limit: int = 100,
+    limit: int = Query(default=100, ge=1, le=500),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[PredictionResultResponse]:

@@ -30,6 +30,8 @@ import numpy as np
 import xgboost as xgb
 from scipy.signal import detrend, welch
 
+from app.core.config import get_settings
+
 
 logger = logging.getLogger(__name__)
 
@@ -89,13 +91,17 @@ class XGBoostPredictionService:
     def __init__(self) -> None:
         self.model: xgb.XGBClassifier | None = None
 
-        self.model_dir = (
-            Path(__file__).resolve().parents[3]
-            / "ai"
-            / "models"
-            / "multiclass"
-            / "final_pads_xgboost_v1"
-        )
+        configured_dir = get_settings().xgboost_model_dir.strip()
+        if configured_dir:
+            self.model_dir = Path(configured_dir)
+        else:
+            self.model_dir = (
+                Path(__file__).resolve().parents[3]
+                / "ai"
+                / "models"
+                / "multiclass"
+                / "final_pads_xgboost_v1"
+            )
 
         self.model_path = self.model_dir / "model.json"
         self.schema_path = self.model_dir / "feature_schema.json"

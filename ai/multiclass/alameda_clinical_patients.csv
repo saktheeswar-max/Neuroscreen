@@ -1,0 +1,16 @@
+PatientID,RandomID,Sex,DateOfBirth,Age,Age_onset,Age_dopa_onset,normalized_id
+2,atRYpONi,M,1973-09-07,49,44,45,atryponi
+3,iciNebER,F,1962-09-03,60,52,54,icineber
+4,UMustRop,M,1963-09-21,59,52,54,umustrop
+5,rAiRcicA,F,1968-06-05,54,45,47,raircica
+6,HAvEROUt,M,1969-10-12,53,44,49,haverout
+7,EnTenTiO,M,1975-08-02,47,35,42,ententio
+8,ASKildeC,M,1953-01-17,69,62,64,askildec
+9,Helemens,F,1956-06-24,66,48,50,helemens
+10,ePUndreN,M,1969-09-06,53,44,44,epundren
+11,tAteNDLe,M,1952-04-27,70,62,64,tatendle
+12,AdVEYndl,M,1971-02-15,51,48,48,adveyndl
+13,UnTHYLAN,F,1954-01-01,68,60,61,unthylan
+14,sTeravEl,M,1959-10-27,63,57,60,steravel
+15,AVivereP,F,1960-05-03,62,45,52,aviverep
+16,RegeBiT,M,1946-05-30,77,70,71,regebit

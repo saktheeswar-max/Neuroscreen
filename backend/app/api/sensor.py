@@ -14,10 +14,21 @@ from app.api.dependencies import (
 from app.core.config import get_settings
 from app.database.auth_models import User
 from app.database.database import get_db
-from app.database.schemas import SensorDataCreate, SensorDataResponse
+from app.database.schemas import (
+    PatientLocationResponse,
+    SensorBatchCreate,
+    SensorBatchResponse,
+    SensorDataCreate,
+    SensorDataResponse,
+)
 from app.services.exceptions import PatientNotFoundError
 from app.services.patient_service import patient_exists
-from app.services.sensor_service import create_sensor_record, get_sensor_records
+from app.services.sensor_service import (
+    create_sensor_batch,
+    create_sensor_record,
+    get_latest_patient_location,
+    get_sensor_records,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +76,39 @@ def create_sensor_data_endpoint(
         ) from exc
 
 
+@router.post(
+    "/batch",
+    response_model=SensorBatchResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_sensor_batch_endpoint(
+    payload: SensorBatchCreate,
+    db: Session = Depends(get_db),
+    _: None = Depends(require_sensor_device),
+) -> SensorBatchResponse:
+    """Ingest a batch of up to 512 sensor readings from an authenticated device."""
+    try:
+        result = create_sensor_batch(db, payload)
+        logger.info(
+            "Stored sensor batch count=%s patients=%s",
+            result["inserted_count"],
+            result["patient_ids"],
+        )
+        return SensorBatchResponse(**result)
+    except PatientNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        db.rollback()
+        logger.exception("Failed to store sensor batch")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to store sensor batch.",
+        ) from exc
+
+
 @router.get(
     "",
     response_model=list[SensorDataResponse],
@@ -74,6 +118,7 @@ def list_sensor_data_endpoint(
     start_time: datetime | None = Query(default=None),
     end_time: datetime | None = Query(default=None),
     limit: int | None = Query(default=None, ge=1),
+    latest: bool = Query(default=False),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[SensorDataResponse]:
@@ -119,9 +164,32 @@ def list_sensor_data_endpoint(
         start_time=start_time,
         end_time=end_time,
         limit=limit,
+        latest=latest,
     )
 
     return [
         SensorDataResponse.model_validate(record)
         for record in records
     ]
+
+
+@router.get(
+    "/location/{patient_id}",
+    response_model=PatientLocationResponse,
+)
+def get_patient_location_endpoint(
+    patient_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> PatientLocationResponse:
+    """Return the latest recorded GPS coordinates for an authorized patient."""
+    cleaned_id = patient_id.strip()
+    if not patient_exists(db, cleaned_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Patient '{cleaned_id}' not found",
+        )
+
+    ensure_patient_access(cleaned_id, current_user, db)
+    loc = get_latest_patient_location(db, cleaned_id)
+    return PatientLocationResponse(**loc)

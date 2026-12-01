@@ -24,7 +24,11 @@ from app.services.prediction_service import (
     WINDOW_SIZE,
     prediction_service,
 )
-from app.services.sensor_service import get_sensor_records
+from app.services.sensor_service import get_latest_sensor_window
+
+# PADS-trained CNN expects 100 Hz (512 samples = 5.12 s); future ESP32
+# hardware must be verified to match this rate before live inference.
+SAMPLING_RATE_HZ = 100.0
 
 
 class InsufficientSensorDataError(ValueError):
@@ -106,22 +110,34 @@ def predict_from_sensor_data(
     """
 
     # --------------------------------------------------------
-    # GET SENSOR DATA
+    # GET LATEST VALIDATED 100 HZ SENSOR WINDOW
     # --------------------------------------------------------
 
-    records = get_sensor_records(
-        db,
-        patient_id=patient_id,
-        limit=WINDOW_SIZE,
-    )
+    try:
+        raw_window = get_latest_sensor_window(
+            db,
+            patient_id,
+            window_size=WINDOW_SIZE,
+            sample_rate=SAMPLING_RATE_HZ,
+        )
+    except ValueError as exc:
+        if "Insufficient sensor data" in str(exc):
+            raise InsufficientSensorDataError(str(exc)) from exc
+        raise
 
-    # --------------------------------------------------------
-    # BUILD CNN SEQUENCE
-    # --------------------------------------------------------
+    sequence = np.asarray(raw_window, dtype=np.float32)
 
-    sequence = build_cnn_sequence(
-        records
-    )
+    if sequence.shape != (WINDOW_SIZE, NUM_CHANNELS):
+        raise ValueError(
+            "Invalid CNN sequence shape. "
+            f"Expected {(WINDOW_SIZE, NUM_CHANNELS)}, "
+            f"got {sequence.shape}."
+        )
+
+    if not np.all(np.isfinite(sequence)):
+        raise ValueError(
+            "Sensor sequence contains NaN or infinite values."
+        )
 
     # --------------------------------------------------------
     # RUN CNN

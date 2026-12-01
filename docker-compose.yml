@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-neuroscreen}
+      POSTGRES_USER: ${POSTGRES_USER:-neuroscreen}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-neuroscreen_dev_password}
+    volumes:
+      - neuroscreen_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-neuroscreen}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DEBUG: ${DEBUG:-false}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-neuroscreen}:${POSTGRES_PASSWORD:-neuroscreen_dev_password}@db:5432/${POSTGRES_DB:-neuroscreen}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-replace-this-with-a-32-char-secret-key-0123}
+      SENSOR_DEVICE_API_KEY: ${SENSOR_DEVICE_API_KEY:-replace-this-with-device-key-1234}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5500,http://127.0.0.1:5500,http://localhost:8080}
+    ports:
+      - "8000:8000"
+
+  dashboard:
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on:
+      - backend
+    volumes:
+      - ./dashboard:/usr/share/nginx/html:ro
+    ports:
+      - "5500:80"
+
+volumes:
+  neuroscreen_pgdata:

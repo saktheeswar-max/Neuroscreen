@@ -450,3 +450,36 @@ def test_time_filtering_works(
     assert records[0]["timestamp"].startswith(
         "2026-08-16T11:00:00"
     )
+
+
+def test_latest_sensor_query_returns_newest_records_chronologically(
+    client: TestClient,
+    db_session,
+):
+    doctor_headers = _doctor_headers(db_session, "latest-sensor-doc@example.com")
+    _create_demo_patient(client, doctor_headers, "P-LATEST")
+
+    for minute in range(5):
+        timestamp = f"2026-08-16T12:0{minute}:00Z"
+        result = _ingest_sensor_record(client, "P-LATEST", timestamp)
+        assert result.status_code == 201
+
+    oldest_res = client.get(
+        "/api/sensor-data?patient_id=P-LATEST&limit=2",
+        headers=doctor_headers,
+    )
+    assert oldest_res.status_code == 200
+    assert [r["timestamp"][:19] for r in oldest_res.json()] == [
+        "2026-08-16T12:00:00",
+        "2026-08-16T12:01:00",
+    ]
+
+    latest_res = client.get(
+        "/api/sensor-data?patient_id=P-LATEST&limit=2&latest=true",
+        headers=doctor_headers,
+    )
+    assert latest_res.status_code == 200
+    assert [r["timestamp"][:19] for r in latest_res.json()] == [
+        "2026-08-16T12:03:00",
+        "2026-08-16T12:04:00",
+    ]

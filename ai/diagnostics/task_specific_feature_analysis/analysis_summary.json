@@ -1,0 +1,36 @@
+{
+    "project": "NeuroScreen",
+    "dataset": "PADS",
+    "analysis": "Task-specific frequency feature analysis",
+    "original_windows": 42210,
+    "unique_participants": 469,
+    "movement_tasks": [
+        "CrossArms",
+        "DrinkGlas",
+        "Entrainment",
+        "HoldWeight",
+        "LiftHold",
+        "PointFinger",
+        "Relaxed",
+        "RelaxedTask",
+        "StretchHold",
+        "TouchIndex",
+        "TouchNose"
+    ],
+    "classes": [
+        "Healthy",
+        "Parkinson's",
+        "Essential Tremor",
+        "Atypical Parkinsonism",
+        "Multiple Sclerosis",
+        "Other Movement Disorders"
+    ],
+    "frequency_feature_count": 96,
+    "participant_task_observations": 5159,
+    "total_statistical_tests": 1056,
+    "fdr_significant_tests": 934,
+    "top_task_by_significant_feature_count": "LiftHold",
+    "fdr_threshold": 0.05,
+    "aggregation": "Median across windows and both wrists for each participant and task",
+    "interpretation": "Exploratory statistical associations; not diagnostic performance."
+}

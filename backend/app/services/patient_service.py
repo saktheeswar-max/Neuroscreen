@@ -1,9 +1,10 @@
 ﻿"""Patient persistence and lookup operations."""
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.database.auth_models import DoctorPatientAssignment
+from app.database.auth_models import DoctorPatientAssignment, User
 from app.database.models import Patient
 from app.database.schemas import PatientCreate
 from app.services.exceptions import PatientAlreadyExistsError
@@ -90,3 +91,24 @@ def create_patient_for_doctor(
 def get_patient(db: Session, patient_id: str) -> Patient | None:
     """Return a patient by ID, or None if not found."""
     return db.get(Patient, patient_id)
+
+
+def list_accessible_patients(db: Session, current_user: User) -> list[Patient]:
+    """Return only the patient records the authenticated user may access."""
+    if current_user.role == "doctor":
+        query = (
+            select(Patient)
+            .join(
+                DoctorPatientAssignment,
+                DoctorPatientAssignment.patient_id == Patient.patient_id,
+            )
+            .where(DoctorPatientAssignment.doctor_user_id == current_user.id)
+            .order_by(Patient.patient_id.asc())
+        )
+        return list(db.scalars(query).all())
+
+    if current_user.role == "patient" and current_user.patient_id:
+        patient = get_patient(db, current_user.patient_id)
+        return [patient] if patient is not None else []
+
+    return []

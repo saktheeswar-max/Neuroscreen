@@ -1,0 +1,10 @@
+{
+    "test_windows": 8460,
+    "unique_test_participants": 94,
+    "unique_tasks": 11,
+    "unique_wrists": 2,
+    "unique_conditions": 6,
+    "participant_task_observations": 1034,
+    "participant_task_wrist_observations": 2068,
+    "participant_overall_observations": 94
+}

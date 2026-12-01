@@ -88,6 +88,12 @@ def get_prediction_results(
     Results are ordered from newest to oldest.
     """
 
+    if start_time is not None and end_time is not None:
+        if start_time > end_time:
+            raise ValueError(
+                "start_time must not be later than end_time"
+            )
+
     effective_limit = min(
         max(limit, 1),
         500,
@@ -114,7 +120,10 @@ def get_prediction_results(
 
     query = (
         query
-        .order_by(PredictionResult.created_at.desc())
+        .order_by(
+            PredictionResult.created_at.desc(),
+            PredictionResult.id.desc(),
+        )
         .limit(effective_limit)
     )
 

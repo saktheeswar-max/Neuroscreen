@@ -73,6 +73,16 @@ class SensorDataCreate(BaseModel):
     gyro_y: float
     gyro_z: float
 
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
+    event_flag: str | None = Field(default=None, max_length=32)
+    step_count: int | None = Field(default=None, ge=0)
+    distance_meters: float | None = Field(default=None, ge=0.0)
+    activity_mode: str | None = Field(default=None, max_length=32)
+    skin_temp_c: float | None = Field(default=None, ge=25.0, le=45.0)
+    sleep_state: str | None = Field(default=None, max_length=32)
+    medication_taken: bool | None = None
+
     @field_validator("patient_id")
     @classmethod
     def validate_patient_id(cls, value: str) -> str:
@@ -163,12 +173,124 @@ class SensorDataResponse(BaseModel):
     gyro_y: float
     gyro_z: float
 
+    latitude: float | None = None
+    longitude: float | None = None
+    event_flag: str | None = None
+    step_count: int | None = None
+    distance_meters: float | None = None
+    activity_mode: str | None = None
+    skin_temp_c: float | None = None
+    sleep_state: str | None = None
+    medication_taken: bool | None = None
+
     created_at: datetime
 
 
 # ============================================================
 # PREDICTION RESULT SCHEMAS
 # ============================================================
+
+
+class SensorBatchCreate(BaseModel):
+    """Payload for ingesting a batch of up to 512 sensor readings."""
+
+    readings: list[SensorDataCreate] = Field(..., min_length=1, max_length=512)
+
+
+class SensorBatchResponse(BaseModel):
+    """Summary returned after storing a batch of sensor readings."""
+
+    inserted_count: int
+    patient_ids: list[str]
+    latest_timestamp: datetime | None = None
+
+
+class PatientLocationResponse(BaseModel):
+    """Latest known GPS fix and safety event for a patient."""
+
+    patient_id: str
+    has_fix: bool
+    latitude: float | None = None
+    longitude: float | None = None
+    event_flag: str | None = None
+    timestamp: datetime | None = None
+    map_url: str | None = None
+
+
+class GeofenceConfigUpdate(BaseModel):
+    """Payload for configuring a patient's home safe-zone geofence."""
+
+    latitude: float = Field(..., ge=-90.0, le=90.0)
+    longitude: float = Field(..., ge=-180.0, le=180.0)
+    radius_meters: float = Field(..., ge=50.0, le=50000.0)
+
+
+class GeofenceConfigResponse(BaseModel):
+    """Stored home safe-zone geofence configuration."""
+
+    patient_id: str
+    configured: bool
+    latitude: float | None = None
+    longitude: float | None = None
+    radius_meters: float | None = None
+
+
+class PatientSosRequest(BaseModel):
+    """Optional phone GPS payload when patient triggers SOS from Companion App."""
+
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
+
+
+class PatientActionAlertResponse(BaseModel):
+    """Response returned after logging medication or SOS from Companion App."""
+
+    alert_id: int
+    patient_id: str
+    alert_level: str
+    message: str
+    created_at: datetime
+
+
+class PersonalBaselineProfileResponse(BaseModel):
+    """Activity-conditioned personal baseline profile."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    patient_id: str
+    activity_mode: str
+    sample_windows_count: int
+    baseline_locked: bool
+    consecutive_deviations: int
+    last_deviation_score: float | None = None
+    last_evaluated_at: datetime | None = None
+    feature_medians: dict[str, float] = Field(default_factory=dict)
+
+
+class PersonalDeviationEventResponse(BaseModel):
+    """Single personal deviation evaluation event."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    patient_id: str
+    activity_mode: str
+    deviation_score: float
+    sqi_score: int
+    is_anomalous: bool
+    persistent_alert_triggered: bool
+    top_deviating_features: list[dict[str, object]] = Field(default_factory=list)
+    created_at: datetime
+
+
+class PersonalBaselineSummaryResponse(BaseModel):
+    """Combined personal baseline profiles and recent deviation events."""
+
+    patient_id: str
+    min_windows_required: int
+    profiles: list[PersonalBaselineProfileResponse] = Field(default_factory=list)
+    recent_events: list[PersonalDeviationEventResponse] = Field(default_factory=list)
 
 
 class PredictionResultCreate(BaseModel):
@@ -439,3 +561,60 @@ class MulticlassPredictionResponse(BaseModel):
     research_only: bool
 
     created_at: datetime
+
+
+# ============================================================
+# AUTOMATED INFERENCE & ALERTS SCHEMAS
+# ============================================================
+
+
+class InferenceStatusResponse(BaseModel):
+    """Window readiness and latest automated inference status."""
+
+    patient_id: str
+    window_ready: bool
+    reason: str
+    samples_count: int
+    estimated_hz: float | None = None
+    last_processed_sensor_id: int | None = None
+    last_cnn_inference_at: datetime | None = None
+    last_xgb_inference_at: datetime | None = None
+    signal_quality_score: int = 0
+    signal_quality_label: str = "Poor"
+    signal_quality_issues: list[str] = Field(default_factory=list)
+    xai_top_features: list[dict[str, object]] = Field(default_factory=list)
+
+
+class ScreeningAlertResponse(BaseModel):
+    """Persisted automated screening alert returned by the API."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    patient_id: str
+    alert_level: str
+    message: str
+    prediction_id: int | None = None
+    multiclass_prediction_id: int | None = None
+    acknowledged: bool
+    created_at: datetime
+
+
+class InferenceTriggerResponse(BaseModel):
+    """Summary returned after an automated or manual inference cycle."""
+
+    patient_id: str
+    window_ready: bool
+    skipped: bool
+    reason: str
+    cnn_prediction_id: int | None = None
+    xgb_prediction_id: int | None = None
+    alerts_generated: list[ScreeningAlertResponse] = Field(default_factory=list)
+
+
+class AlertAcknowledgeResponse(BaseModel):
+    """Response returned after acknowledging a screening alert."""
+
+    id: int
+    patient_id: str
+    acknowledged: bool

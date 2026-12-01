@@ -1,0 +1,49 @@
+{
+    "analysis": "PADS frequency-domain analysis",
+    "sampling_rate_hz": 100.0,
+    "window_samples": 512,
+    "window_duration_seconds": 5.12,
+    "nyquist_frequency_hz": 50.0,
+    "welch_segment_length": 256,
+    "welch_overlap": 128,
+    "frequency_resolution_hz": 0.390625,
+    "test_windows": 8460,
+    "unique_test_participants": 94,
+    "unique_tasks": 11,
+    "unique_wrists": 2,
+    "unique_conditions": 6,
+    "participant_task_observations": 1034,
+    "participant_task_wrist_observations": 2068,
+    "participant_overall_observations": 94,
+    "channels": [
+        "acc_x",
+        "acc_y",
+        "acc_z",
+        "gyro_x",
+        "gyro_y",
+        "gyro_z"
+    ],
+    "frequency_bands_hz": {
+        "very_low": [
+            0.5,
+            3.0
+        ],
+        "low": [
+            3.0,
+            8.0
+        ],
+        "mid": [
+            8.0,
+            12.0
+        ],
+        "high": [
+            12.0,
+            30.0
+        ],
+        "very_high": [
+            30.0,
+            45.0
+        ]
+    },
+    "method": "Welch power spectral density"
+}

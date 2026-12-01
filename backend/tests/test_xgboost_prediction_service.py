@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.app.services.xgboost_prediction_service import (
+from app.services.xgboost_prediction_service import (
     xgboost_prediction_service,
 )
 

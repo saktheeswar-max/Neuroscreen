@@ -2213,3 +2213,242 @@ body.authenticated #loginSection {
     }
 }
 
+/* ============================================================
+   PHASE 4 ROLE CONTROLS, DEVICE STATUS, ALERTS & REPORTS
+   ============================================================ */
+
+.account-bar {
+    justify-content: space-between;
+}
+
+.account-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.role-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    border: 1px solid #bfdbfe;
+}
+
+.role-badge.patient {
+    background: var(--green-soft);
+    color: var(--green);
+    border-color: #bbf7d0;
+}
+
+.patient-input-row select {
+    min-width: 230px;
+    max-width: 320px;
+    height: 42px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 0 12px;
+    font-size: 14px;
+    color: var(--text);
+    background: #ffffff;
+}
+
+.patient-portal-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--green-soft);
+    border: 1px solid #bbf7d0;
+    margin-bottom: 8px;
+}
+
+.patient-portal-banner strong {
+    font-size: 14px;
+    color: #166534;
+}
+
+.patient-portal-banner span {
+    font-size: 12px;
+    color: #15803d;
+}
+
+.device-status-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.device-status-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.device-status-item strong {
+    font-size: 13px;
+    color: var(--navy);
+}
+
+.chart-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.chart-toggle-btn {
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.chart-toggle-btn[aria-pressed="true"] {
+    background: var(--blue-soft);
+    border-color: #93c5fd;
+    color: var(--blue);
+}
+
+.xgb-progress-fill.unavailable {
+    background: #cbd5e1;
+}
+
+.phase4-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.phase4-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.notifications-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.notification-item {
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.notification-item.acknowledged {
+    opacity: 0.65;
+}
+
+.ack-button {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 6px;
+    border: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.ack-button:hover {
+    opacity: 0.8;
+}
+
+.notification-item.alert {
+    background: var(--red-soft);
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+.notification-item.warning {
+    background: var(--orange-soft);
+    border-color: #fde68a;
+    color: #92400e;
+}
+
+.notification-item.success {
+    background: var(--green-soft);
+    border-color: #bbf7d0;
+    color: #166534;
+}
+
+.report-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.report-preview {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+@media (max-width: 900px) {
+    .phase4-grid,
+    .device-status-bar {
+        grid-template-columns: 1fr;
+    }
+
+    .patient-input-row select {
+        max-width: none;
+        width: 100%;
+    }
+}
+
+@media print {
+    .top-header,
+    #loginSection,
+    #accountBar,
+    .patient-toolbar,
+    .screen-button,
+    .chart-toggle-btn,
+    .report-actions,
+    .pipeline-section {
+        display: none !important;
+    }
+}
+
