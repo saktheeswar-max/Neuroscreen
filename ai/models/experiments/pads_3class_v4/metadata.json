@@ -1,0 +1,29 @@
+{
+  "version": "4.0.0",
+  "classes": [
+    "Healthy",
+    "Parkinson's",
+    "Non-PD Movement Disorders"
+  ],
+  "blend_weights": {
+    "resmlp": 0.35,
+    "hgb": 0.4,
+    "xgb": 0.25
+  },
+  "minirocket_config": {
+    "seed": 42,
+    "kernels_per_dilation": 128,
+    "dilations": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "k_len": 9,
+    "out_dim": 1920
+  },
+  "cv_accuracy": 0.6908,
+  "cv_macro_f1": 0.6276,
+  "cv_balanced_accuracy": 0.6393
+}

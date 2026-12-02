@@ -575,6 +575,144 @@ class XGBoostPredictionService:
             ),
         }
 
+    @staticmethod
+    def extract_rich_55_features(sensor_array: np.ndarray, fs: float = 100.0) -> np.ndarray:
+        """
+        Extract the 55 single-window nonlinear, time-domain, and clinical spectral
+        features matching ai/models/experiments/pads_3class_v2/metadata.json.
+        """
+        T = sensor_array.shape[0]
+        acc = sensor_array[:, :3].astype(np.float64)
+        gyro = sensor_array[:, 3:6].astype(np.float64)
+
+        acc_dt = acc - np.mean(acc, axis=0, keepdims=True)
+        gyro_dt = gyro - np.mean(gyro, axis=0, keepdims=True)
+
+        acc_mag = np.linalg.norm(acc_dt, axis=1)
+        gyro_mag = np.linalg.norm(gyro_dt, axis=1)
+
+        acc_jerk = np.diff(acc_dt, axis=0, prepend=acc_dt[:1, :]) * fs
+        gyro_jerk = np.diff(gyro_dt, axis=0, prepend=gyro_dt[:1, :]) * fs
+        acc_jerk_mag = np.linalg.norm(acc_jerk, axis=1)
+        gyro_jerk_mag = np.linalg.norm(gyro_jerk, axis=1)
+
+        eps = 1e-12
+        feats: list[float] = []
+
+        for sig in (acc_mag, gyro_mag, acc_jerk_mag, gyro_jerk_mag):
+            rms = float(np.sqrt(np.mean(sig ** 2) + eps))
+            std = float(np.std(sig))
+            q25, q75 = np.percentile(sig, [25, 75])
+            q05, q95 = np.percentile(sig, [5, 95])
+            tkeo = sig[1:-1] ** 2 - sig[:-2] * sig[2:]
+            feats.extend([
+                rms,
+                std,
+                float(q75 - q25),
+                float(q95 - q05),
+                float(np.mean(np.abs(tkeo))),
+                float(np.std(tkeo)),
+            ])
+
+        for sig in (acc_mag, gyro_mag):
+            s0 = sig - np.mean(sig)
+            var = float(np.sum(s0 ** 2) + eps)
+            ac1 = float(np.sum(s0[:-1] * s0[1:]) / var)
+            ac2 = float(np.sum(s0[:-2] * s0[2:]) / var)
+            zcr = float(np.mean((s0[:-1] * s0[1:]) < 0))
+            feats.extend([ac1, ac2, zcr])
+
+        am0 = acc_mag - np.mean(acc_mag)
+        gm0 = gyro_mag - np.mean(gyro_mag)
+        ag_corr = float(
+            np.sum(am0 * gm0)
+            / (np.sqrt(np.sum(am0 ** 2) * np.sum(gm0 ** 2)) + eps)
+        )
+        feats.append(ag_corr)
+
+        hann = np.hanning(T)
+        freqs = np.fft.rfftfreq(T, d=1.0 / fs)
+        bands = [
+            (0.5, 3.0),
+            (3.0, 4.0),
+            (4.0, 6.0),
+            (6.0, 8.0),
+            (8.0, 12.0),
+            (12.0, 20.0),
+        ]
+        valid_mask = (freqs >= 0.5) & (freqs <= 20.0)
+        f_valid = freqs[valid_mask]
+
+        for sig in (acc_mag, gyro_mag):
+            s0 = (sig - np.mean(sig)) * hann
+            psd = (np.abs(np.fft.rfft(s0)) ** 2) / T
+            psd_valid = psd[valid_mask]
+            total_p = float(np.sum(psd_valid) + eps)
+            p_norm = psd_valid / total_p
+            spec_ent = float(-np.sum(p_norm * np.log(p_norm + eps)) / np.log(len(f_valid)))
+            peak_freq = float(f_valid[int(np.argmax(psd_valid))])
+            peak_ratio = float(np.max(psd_valid) / (np.mean(psd_valid) + eps))
+            feats.extend([spec_ent, peak_freq, peak_ratio])
+
+            bps = []
+            for flo, fhi in bands:
+                m = (freqs >= flo) & (freqs < fhi)
+                bp = float(np.sum(psd[m]))
+                bps.append(bp)
+                feats.append(bp / total_p)
+
+            p_slow, p_3_4, p_4_6, p_6_8, p_8_12, _ = bps
+            p_pd = p_4_6
+            p_et = p_6_8 + p_8_12
+            p_tremor = p_3_4 + p_4_6 + p_6_8
+            feats.append(float(np.log1p(p_pd / (p_et + eps))))
+            feats.append(float(np.log1p(p_tremor / (p_slow + eps))))
+
+        acc_axis_std = np.std(acc_dt, axis=0)
+        gyro_axis_std = np.std(gyro_dt, axis=0)
+        feats.append(float(np.max(acc_axis_std) / (np.sum(acc_axis_std) + eps)))
+        feats.append(float(np.max(gyro_axis_std) / (np.sum(gyro_axis_std) + eps)))
+
+        vec = np.asarray(feats, dtype=np.float32)
+        return np.nan_to_num(vec, nan=0.0, posinf=0.0, neginf=0.0)
+
+    @staticmethod
+    def extract_minirocket_1920_features(sensor_array: np.ndarray) -> np.ndarray:
+        """
+        Deterministic 1,920-dim MiniRocket-style dilated conv features matching
+        ai/models/experiments/pads_3class_v3/metadata.json.
+        """
+        import torch
+        import torch.nn.functional as F
+
+        acc = sensor_array[:, :3].astype(np.float32)
+        gyro = sensor_array[:, 3:6].astype(np.float32)
+        acc_dt = acc - np.mean(acc, axis=0, keepdims=True)
+        gyro_dt = gyro - np.mean(gyro, axis=0, keepdims=True)
+        acc_mag = np.linalg.norm(acc_dt, axis=1, keepdims=True)
+        gyro_mag = np.linalg.norm(gyro_dt, axis=1, keepdims=True)
+        x_8 = np.concatenate([acc_dt, gyro_dt, acc_mag, gyro_mag], axis=1)
+        x_8 = np.sign(x_8) * np.log1p(np.abs(x_8))
+        xb = torch.from_numpy(x_8.T[None, :, :].astype(np.float32))
+        xb = (xb - xb.mean(dim=-1, keepdims=True)) / (xb.std(dim=-1, keepdims=True) + 1e-5)
+
+        rng = np.random.default_rng(42)
+        in_ch, k_len, k_per_d = 8, 9, 128
+        dilations = (1, 2, 4, 8, 16)
+        blocks = []
+        with torch.no_grad():
+            for d in dilations:
+                w = rng.normal(0.0, 1.0, size=(k_per_d, in_ch, k_len)).astype(np.float32)
+                w -= w.mean(axis=(1, 2), keepdims=True)
+                w /= (np.linalg.norm(w, axis=(1, 2), keepdims=True) + 1e-6)
+                pad = (k_len - 1) * d // 2
+                y = F.conv1d(xb, torch.from_numpy(w), dilation=d, padding=pad)
+                ppv0 = (y > 0.0).float().mean(dim=-1)
+                ppv1 = (y > 0.5).float().mean(dim=-1)
+                mabs = y.abs().mean(dim=-1)
+                blocks.append(torch.cat([ppv0, ppv1, mabs], dim=1))
+        return torch.cat(blocks, dim=1).squeeze(0).numpy().astype(np.float32)
+
     def predict_3class(self, sensor_window: Any) -> dict[str, Any]:
         """
         Run 3-class clinical grouping inference:
@@ -585,15 +723,111 @@ class XGBoostPredictionService:
             "Parkinson's",
             "Non-PD Movement Disorders",
         ]
-        model_3_path = (
-            Path(__file__).resolve().parents[3]
-            / "ai"
-            / "models"
-            / "experiments"
-            / "pads_xgboost_3class_v1"
-            / "xgboost_3class_model.json"
-        )
-        if model_3_path.exists():
+        exp_dir = Path(__file__).resolve().parents[3] / "ai" / "models" / "experiments"
+        v4_dir = exp_dir / "pads_3class_v4"
+        v3_dir = exp_dir / "pads_3class_v3"
+        model_v2_path = exp_dir / "pads_3class_v2" / "hgb_3class_v2.joblib"
+        model_3_path = exp_dir / "pads_xgboost_3class_v1" / "xgboost_3class_model.json"
+
+        cv_macro_f1 = 0.5961
+        cv_accuracy = 0.6480
+
+        if (v4_dir / "resmlp_fused_v4.pt").exists() and (v4_dir / "hgb_rich_v4.joblib").exists():
+            import joblib
+            import torch
+            import torch.nn as nn
+
+            class _ResMLP(nn.Module):
+                def __init__(self, in_dim: int, hidden_dim: int = 256, num_classes: int = 3) -> None:
+                    super().__init__()
+                    self.in_proj = nn.Sequential(
+                        nn.Dropout(0.25),
+                        nn.Linear(in_dim, hidden_dim),
+                        nn.LayerNorm(hidden_dim),
+                        nn.SiLU(),
+                    )
+                    self.block1 = nn.Sequential(
+                        nn.Dropout(0.35),
+                        nn.Linear(hidden_dim, hidden_dim),
+                        nn.LayerNorm(hidden_dim),
+                        nn.SiLU(),
+                        nn.Dropout(0.25),
+                        nn.Linear(hidden_dim, hidden_dim),
+                        nn.LayerNorm(hidden_dim),
+                    )
+                    self.act = nn.SiLU()
+                    self.head = nn.Linear(hidden_dim, num_classes)
+
+                def forward(self, x: torch.Tensor) -> torch.Tensor:
+                    h = self.in_proj(x)
+                    h = self.act(h + self.block1(h))
+                    return self.head(h)
+
+            if not self.feature_names:
+                self.load_model()
+            seq_arr = self.validate_sequence(sensor_window)
+            freq_vec = self.build_feature_vector(seq_arr)
+            rich_vec = self.extract_rich_55_features(seq_arr, fs=float(SAMPLING_RATE))
+            tab_vec = np.concatenate([freq_vec, rich_vec]).reshape(1, -1)
+            mr_vec = self.extract_minirocket_1920_features(seq_arr).reshape(1, -1)
+            fused_vec = np.hstack([tab_vec, mr_vec]).astype(np.float32)
+
+            sc_v4 = joblib.load(str(v4_dir / "scaler_fused_v4.joblib"))
+            hgb_v4 = joblib.load(str(v4_dir / "hgb_rich_v4.joblib"))
+            xgb_v4 = xgb.XGBClassifier()
+            xgb_v4.load_model(str(v4_dir / "xgb_rich_v4.json"))
+
+            mlp_v4 = _ResMLP(in_dim=fused_vec.shape[1], hidden_dim=256, num_classes=3)
+            mlp_v4.load_state_dict(torch.load(str(v4_dir / "resmlp_fused_v4.pt"), map_location="cpu", weights_only=True))
+            mlp_v4.eval()
+
+            with torch.no_grad():
+                x_s = torch.from_numpy(sc_v4.transform(fused_vec).astype(np.float32))
+                p_mlp = torch.softmax(mlp_v4(x_s), dim=-1).squeeze(0).numpy().astype(np.float64)
+            p_hgb = np.asarray(hgb_v4.predict_proba(tab_vec)[0], dtype=np.float64)
+            p_xgb = np.asarray(xgb_v4.predict_proba(tab_vec)[0], dtype=np.float64)
+
+            probs = 0.35 * p_mlp + 0.40 * p_hgb + 0.25 * p_xgb
+            model_label = "PADS 3-Class ResMLP + HistGB + XGBoost Ensemble (v4)"
+            cv_macro_f1 = 0.6276
+            cv_accuracy = 0.6908
+        elif (v3_dir / "hgb_rich_v3.joblib").exists() and (v3_dir / "logreg_fused_v3.joblib").exists():
+            import joblib
+
+            if not self.feature_names:
+                self.load_model()
+            seq_arr = self.validate_sequence(sensor_window)
+            freq_vec = self.build_feature_vector(seq_arr)
+            rich_vec = self.extract_rich_55_features(seq_arr, fs=float(SAMPLING_RATE))
+            tab_vec = np.concatenate([freq_vec, rich_vec]).reshape(1, -1)
+            mr_vec = self.extract_minirocket_1920_features(seq_arr).reshape(1, -1)
+            fused_vec = np.hstack([tab_vec, mr_vec])
+
+            sc_v3 = joblib.load(str(v3_dir / "scaler_fused_v3.joblib"))
+            lr_v3 = joblib.load(str(v3_dir / "logreg_fused_v3.joblib"))
+            hgb_v3 = joblib.load(str(v3_dir / "hgb_rich_v3.joblib"))
+
+            p_lr = np.asarray(lr_v3.predict_proba(sc_v3.transform(fused_vec))[0], dtype=np.float64)
+            p_hgb = np.asarray(hgb_v3.predict_proba(tab_vec)[0], dtype=np.float64)
+            probs = 0.5 * p_lr + 0.5 * p_hgb
+            model_label = "PADS 3-Class MiniRocket + Rich HistGB Blend (v3)"
+            cv_macro_f1 = 0.6268
+            cv_accuracy = 0.6802
+        elif model_v2_path.exists():
+            import joblib
+
+            if not self.feature_names:
+                self.load_model()
+            seq_arr = self.validate_sequence(sensor_window)
+            freq_vec = self.build_feature_vector(seq_arr)
+            rich_vec = self.extract_rich_55_features(seq_arr, fs=float(SAMPLING_RATE))
+            full_vec = np.concatenate([freq_vec, rich_vec]).reshape(1, -1)
+            clf_v2 = joblib.load(str(model_v2_path))
+            probs = np.asarray(clf_v2.predict_proba(full_vec)[0], dtype=np.float64)
+            model_label = "PADS 3-Class HistGB + Rich Features (v2)"
+            cv_macro_f1 = 0.6245
+            cv_accuracy = 0.6801
+        elif model_3_path.exists():
             if not self.feature_names:
                 self.load_model()
             feature_vector = self.build_feature_vector(sensor_window)
@@ -625,8 +859,8 @@ class XGBoostPredictionService:
                 class_names_3[i]: float(probs[i]) for i in range(3)
             },
             "model_name": model_label,
-            "cv_macro_f1": 0.5961,
-            "cv_accuracy": 0.6480,
+            "cv_macro_f1": cv_macro_f1,
+            "cv_accuracy": cv_accuracy,
             "research_only": True,
         }
 
