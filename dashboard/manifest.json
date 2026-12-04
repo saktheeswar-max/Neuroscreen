@@ -1,0 +1,10 @@
+{
+  "name": "NeuroScreen Watch Companion",
+  "short_name": "NeuroWatch",
+  "description": "Bluetooth smartwatch companion app for NeuroScreen vitals, sleep, stress, and watch controls.",
+  "start_url": "/mobile.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "orientation": "portrait"
+}

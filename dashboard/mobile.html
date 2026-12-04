@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NeuroWatch | Smart Companion App</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body>
+  <div class="phone-shell">
+    <header class="app-header">
+      <div class="watch-title">
+        <h1>NeuroWatch S3</h1>
+        <p id="watchHeaderSub">Battery 84% · Cloud Synced</p>
+      </div>
+      <button id="bleConnectBtn" class="ble-btn" type="button">Pair Bluetooth</button>
+    </header>
+
+    <main class="app-main">
+      <div id="medDueBanner" class="rem-banner">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <strong style="font-size:13.5px;color:#ecfdf5;">Time for Medicine!</strong>
+            <div id="medDueText" style="font-size:12px;color:#d1fae5;margin-top:2px;">--</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="medDueTakenBtn" class="btn-mini" style="background:#10b981;color:#0f172a;border-color:#10b981;" type="button">Taken</button>
+            <button id="medDueSnoozeBtn" class="btn-mini" type="button">Snooze</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1: HOME -->
+      <section id="tab-home" class="tab-view active">
+        <div class="card">
+          <div class="card-title">
+            <span>Daily Activity &amp; Fitness</span>
+            <span id="activityBadge" style="color:#38bdf8;">Resting</span>
+          </div>
+          <div class="ring-row">
+            <div id="stepsRing" class="score-ring" style="--pct: 62%;">
+              <div class="score-ring-inner">
+                <strong id="stepsVal">4,960</strong>
+                <span>steps</span>
+              </div>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:13px;margin-bottom:6px;">Goal: <strong>8,000 steps</strong></div>
+              <div class="legend-row">
+                <span>Distance: <strong id="distVal" style="color:#f8fafc;">3.57 km</strong></span>
+                <span>Calories: <strong id="calVal" style="color:#f8fafc;">218 kcal</strong></span>
+                <span>Active: <strong id="activeMinVal" style="color:#f8fafc;">38 min</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Live Watch Vitals</span>
+            <span id="liveSyncTime">Just now</span>
+          </div>
+          <div class="grid-2">
+            <div class="stat-box">
+              <div class="stat-label">Heart Rate</div>
+              <div class="stat-val" style="color:#fb7185;"><span id="hrVal">--</span> <small style="font-size:12px;">bpm</small></div>
+              <div class="stat-sub">MAX30102 PPG</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Blood Oxygen (SpO₂)</div>
+              <div class="stat-val" style="color:#38bdf8;"><span id="spo2Val">--</span> <small style="font-size:12px;">%</small></div>
+              <div class="stat-sub">Normal &ge; 95%</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Skin Temp</div>
+              <div class="stat-val" style="color:#fbbf24;"><span id="tempVal">36.4</span> <small style="font-size:12px;">°C</small></div>
+              <div class="stat-sub">Wrist Thermal</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Fall &amp; Safety</div>
+              <div class="stat-val" id="safetyVal" style="color:#10b981;font-size:16px;">Protected</div>
+              <div class="stat-sub" id="gpsVal">GPS Ready</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Motor Screening (v4 Ensemble)</span>
+            <span style="color:#38bdf8;">69.1% CV</span>
+          </div>
+          <div id="mobile3ClassBox" style="font-size:13px;color:#cbd5e1;">
+            Sign in on Profile tab (or tap Demo Sync) to load live P002 screening.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Heart Rate Trend (Latest)</span>
+            <span id="baselineBadge" style="color:#10b981;">Baseline: --</span>
+          </div>
+          <svg id="hrSparkline" viewBox="0 0 320 62" style="width:100%;height:62px;display:block;">
+            <polyline id="hrSparkPoly" fill="none" stroke="#fb7185" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="0,35 320,35" />
+          </svg>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Quick Watch Actions</span>
+            <span id="guidedTimerLabel" style="color:#f59e0b;"></span>
+          </div>
+          <div class="grid-2">
+            <button id="quickGuidedBtn" class="btn-primary" type="button">Start 18s Tremor Test</button>
+            <button id="quickMedBtn" class="btn-secondary" type="button">Log Medication</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Medication Reminders (Watch + App)</span>
+            <button id="testRemBtn" class="btn-mini" type="button">Test Watch Alert</button>
+          </div>
+          <div id="medReminderList"></div>
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid #334155;">
+            <input id="remMedNameInput" type="text" placeholder="Medicine name (e.g. Levodopa 100mg)" />
+            <div class="grid-2">
+              <input id="remTimeInput" type="time" value="08:00" />
+              <button id="saveRemBtn" class="btn-primary" style="height:38px;" type="button">Add Reminder</button>
+            </div>
+            <button id="cancelRemEditBtn" class="btn-mini" style="display:none;width:100%;margin-top:4px;" type="button">Cancel Edit</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SLEEP & STRESS -->
+      <section id="tab-sleep" class="tab-view">
+        <div class="card">
+          <div class="card-title">
+            <span>Last Night's Sleep</span>
+            <span id="sleepSummaryBadge" style="color:#10b981;">Restful</span>
+          </div>
+          <div class="ring-row">
+            <div id="sleepRing" class="score-ring" style="--pct: 93%;">
+              <div class="score-ring-inner">
+                <strong id="sleepScoreVal">93</strong>
+                <span>/ 100</span>
+              </div>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:15px;font-weight:700;">7h 24m Total Sleep</div>
+              <div style="font-size:12px;color:#94a3b8;margin-top:3px;">Bedtime 23:12 &middot; Wake 06:36</div>
+              <div style="font-size:11.5px;color:#38bdf8;margin-top:4px;">Avg SpO₂ <span id="sleepSpo2">97.4%</span> &middot; Resting HR <span id="sleepHr">64 bpm</span></div>
+            </div>
+          </div>
+          <div class="stage-bar">
+            <div class="st-deep" style="width:24%;" title="Deep 1h 46m"></div>
+            <div class="st-light" style="width:48%;" title="Light 3h 33m"></div>
+            <div class="st-rem" style="width:22%;" title="REM 1h 38m"></div>
+            <div class="st-awake" style="width:6%;" title="Awake 27m"></div>
+          </div>
+          <div class="legend-row">
+            <span><i class="dot" style="background:#3b82f6;"></i>Deep 1h46m</span>
+            <span><i class="dot" style="background:#38bdf8;"></i>Light 3h33m</span>
+            <span><i class="dot" style="background:#a855f7;"></i>REM 1h38m</span>
+            <span><i class="dot" style="background:#f59e0b;"></i>Awake 27m</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Autonomic Stress (CNN–LSTM)</span>
+            <span id="stressStateBadge" style="color:#10b981;">Relaxation</span>
+          </div>
+          <div id="mobileStressBox" style="font-size:12.5px;color:#cbd5e1;">
+            Awaiting backend stress &amp; sleep sync...
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: GPS & SAFETY -->
+      <section id="tab-gps" class="tab-view">
+        <div class="card">
+          <div class="card-title">
+            <span>Live Watch Location (ATGM336H)</span>
+            <span id="gpsStatusBadge" style="color:#10b981;">Inside Safe Zone</span>
+          </div>
+          <div class="map-frame">
+            <div class="map-ring"><div class="map-pin"></div></div>
+            <div id="gpsCoordsText" style="font-size:12px;font-weight:700;margin-top:8px;">Waiting for GPS fix...</div>
+            <div id="gpsDistanceText" style="font-size:11px;color:#94a3b8;margin-top:2px;">Distance from Home: --</div>
+          </div>
+          <div class="grid-2">
+            <a id="openMapsLink" href="https://maps.google.com" target="_blank" rel="noopener" class="btn-secondary" style="text-align:center;text-decoration:none;">Open in Maps</a>
+            <button id="refreshGpsBtn" class="btn-primary" type="button">Refresh Location</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Home Safe-Zone Geofence</span>
+            <label class="switch"><input id="geofenceEnabledToggle" type="checkbox" checked /><span class="slider"></span></label>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-info">
+              <strong>Safe Radius</strong>
+              <span>Alert caregiver if watch exits zone</span>
+            </div>
+            <select id="geofenceRadiusSelect" style="width:115px;margin:0;">
+              <option value="200">200 m</option>
+              <option value="500" selected>500 m</option>
+              <option value="1000">1000 m</option>
+              <option value="2000">2000 m</option>
+            </select>
+          </div>
+          <button id="saveGeofenceBtn" class="btn-secondary" style="width:100%;margin-top:6px;" type="button">Save Safe-Zone Settings</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Recent Watch &amp; Clinical Alerts</span>
+            <button id="refreshAlertsBtn" class="btn-secondary" style="padding:4px 8px;font-size:11px;" type="button">Refresh</button>
+          </div>
+          <div id="mobileAlertsList">
+            <p style="font-size:12px;color:#94a3b8;">No alerts recorded yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: WATCH CONTROLS -->
+      <section id="tab-controls" class="tab-view">
+        <div class="card">
+          <div class="card-title"><span>Watch Face Selector</span></div>
+          <div class="face-grid">
+            <button class="face-chip active" data-face="0" type="button">Vitals + ML</button>
+            <button class="face-chip" data-face="1" type="button">Steps + Sport</button>
+            <button class="face-chip" data-face="2" type="button">Sleep + Temp</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Display &amp; Haptics</span></div>
+          <div class="ctrl-row">
+            <div class="ctrl-info">
+              <strong>Screen Brightness</strong>
+              <span id="brightLabel">75%</span>
+            </div>
+            <input id="brightSlider" type="range" min="15" max="100" value="75" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-info">
+              <strong>Raise Wrist to Wake</strong>
+              <span>Auto-wake TFT display</span>
+            </div>
+            <label class="switch"><input id="raiseWakeToggle" type="checkbox" checked /><span class="slider"></span></label>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-info">
+              <strong>Screen Timeout</strong>
+              <span>Battery saver</span>
+            </div>
+            <select id="timeoutSelect" style="width:110px;margin:0;">
+              <option value="5">5 sec</option>
+              <option value="10" selected>10 sec</option>
+              <option value="30">30 sec</option>
+              <option value="0">Always</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-info">
+              <strong>Find My Watch</strong>
+              <span>Triggers M1 haptic buzz</span>
+            </div>
+            <button id="buzzWatchBtn" class="btn-secondary" type="button">Buzz Watch</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Health &amp; Safety Sensors</span></div>
+          <div class="ctrl-row">
+            <div class="ctrl-info">
+              <strong>Fall Detection</strong>
+              <span>Alert on &gt;26 m/s² impact</span>
+            </div>
+            <label class="switch"><input id="fallToggle" type="checkbox" checked /><span class="slider"></span></label>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-info">
+              <strong>GPS Geofence &amp; SOS</strong>
+              <span>3-sec hold emergency fix</span>
+            </div>
+            <label class="switch"><input id="sosToggle" type="checkbox" checked /><span class="slider"></span></label>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-info">
+              <strong>HR &amp; SpO₂ Interval</strong>
+              <span>MAX30102 sampling rate</span>
+            </div>
+            <select id="hrIntervalSelect" style="width:125px;margin:0;">
+              <option value="continuous" selected>Continuous</option>
+              <option value="5m">Every 5 min</option>
+              <option value="15m">Every 15 min</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-info">
+              <strong>Edge Filter &amp; Ring Buffer</strong>
+              <span>EMA alpha=0.35 · 4 offline slots</span>
+            </div>
+            <button id="syncNowBtn" class="btn-secondary" type="button">Sync Now</button>
+          </div>
+        </div>
+
+        <button id="triggerSosBtn" class="btn-danger" type="button">Send Test SOS Alert</button>
+      </section>
+
+      <!-- TAB 4: PROFILE -->
+      <section id="tab-profile" class="tab-view">
+        <div class="card">
+          <div class="card-title"><span>Patient Account &amp; Cloud Sync</span></div>
+          <div id="profileAuthBox">
+            <input id="loginEmail" type="email" value="demo-patient-p002@neuroscreen.local" placeholder="Patient Email" />
+            <input id="loginPass" type="password" value="DemoTest@2026!" placeholder="Password" />
+            <button id="loginBtn" class="btn-primary" type="button">Sign In &amp; Sync Watch</button>
+          </div>
+          <div id="profileSignedBox" style="display:none;">
+            <p style="font-size:13.5px;margin-bottom:8px;">Signed in as <strong id="signedUserEmail">--</strong></p>
+            <p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">Linked Watch ID: <strong id="signedPatientId">P002</strong></p>
+            <button id="logoutBtn" class="btn-secondary" type="button">Sign Out</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Device &amp; Emergency Info</span></div>
+          <div class="ctrl-row"><div class="ctrl-info"><strong>Hardware</strong><span>ESP32-S3 + MPU6050 + MAX30102 + ATGM336H</span></div></div>
+          <div class="ctrl-row"><div class="ctrl-info"><strong>Firmware</strong><span>v2.1 (BLE GATT + Edge EMA)</span></div></div>
+          <div class="ctrl-row"><div class="ctrl-info"><strong>Web Clinician Portal</strong><span>Open full analytics view</span></div><a href="index.html" class="btn-secondary" style="text-decoration:none;">Open Portal</a></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast">Command sent</div>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="home" type="button"><span class="nav-icon">&#9788;</span><span>Home</span></button>
+      <button class="nav-btn" data-tab="sleep" type="button"><span class="nav-icon">&#9790;</span><span>Sleep</span></button>
+      <button class="nav-btn" data-tab="gps" type="button"><span class="nav-icon">&#9906;</span><span>GPS</span></button>
+      <button class="nav-btn" data-tab="controls" type="button"><span class="nav-icon">&#9881;</span><span>Watch</span></button>
+      <button class="nav-btn" data-tab="profile" type="button"><span class="nav-icon">&#9786;</span><span>Profile</span></button>
+    </nav>
+  </div>
+
+  <script src="mobile.js"></script>
+</body>
+</html>

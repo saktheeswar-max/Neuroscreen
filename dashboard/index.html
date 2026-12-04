@@ -1156,7 +1156,7 @@
             <div class="xgb-probability-panel">
 
                 <div style="margin-bottom:14px;padding:12px;border-radius:10px;border:1px solid #bfdbfe;background:#eff6ff;">
-                    <h3 style="margin:0 0 4px 0;">3-Class Clinical Grouping (Recommended · 59.6% Macro-F1)</h3>
+                    <h3 style="margin:0 0 4px 0;">3-Class Clinical Grouping (Recommended · 62.8% Macro-F1 · 69.1% Acc)</h3>
                     <p class="xgb-muted" style="margin-bottom:8px;">Healthy vs. Parkinson's vs. Non-PD Movement Disorders (collapses sparse minority classes).</p>
                     <div id="xgb3ClassSummary">
                         <p class="xgb-muted">Run XGBoost screening or load 512-sample patient to view 3-class breakdown.</p>
@@ -1185,6 +1185,14 @@
                     <strong style="font-size:12px;letter-spacing:0.04em;">MULTI-CONDITION SMARTWATCH SCREENING (EXPERIMENTAL)</strong>
                     <div id="multiConditionGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:8px;">
                         <p class="xgb-muted">Awaiting sensor window.</p>
+                    </div>
+                </div>
+
+                <div style="margin-top:14px;padding:12px;border-radius:10px;border:1px solid #a7f3d0;background:#ecfdf5;">
+                    <h3 style="margin:0 0 4px 0;">Autonomic Stress &amp; Sleep Screening (CNN–LSTM Table I)</h3>
+                    <p class="xgb-muted" style="margin-bottom:8px;">4-class autonomic state (Relaxation / Physical / Cognitive / Emotional Stress) &amp; nocturnal restfulness score.</p>
+                    <div id="stressSleepSummary">
+                        <p class="xgb-muted">Load a patient with sensor readings to view stress &amp; sleep screening.</p>
                     </div>
                 </div>
 

@@ -19,6 +19,10 @@
 #include <HTTPClient.h>
 #include <Wire.h>
 #include <time.h>
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLEUtils.h>
+#include <BLE2902.h>
 
 #include <Adafruit_MPU6050.h>
 #include <Adafruit_Sensor.h>
@@ -95,6 +99,39 @@ struct SampleRecord {
 SampleRecord batchBuffer[BATCH_SIZE];
 size_t batchCount = 0;
 uint32_t totalWindowSamples = 0;
+
+// Edge Noise Filtering (EMA) & Offline Ring Buffer (Paper Sec. III)
+constexpr float EDGE_EMA_ALPHA = 0.35f;
+float filtAx = 0.0f, filtAy = 0.0f, filtAz = 9.81f;
+float filtGx = 0.0f, filtGy = 0.0f, filtGz = 0.0f;
+bool edgeFilterPrimed = false;
+
+constexpr size_t OFFLINE_QUEUE_SLOTS = 4;
+String offlineQueue[OFFLINE_QUEUE_SLOTS];
+size_t offlineHead = 0;
+size_t offlineCount = 0;
+
+// BLE GATT Watch Companion Service
+#define NS_BLE_SERVICE_UUID   "4fafc201-1fb5-459e-8fcc-c5c9c331914b"
+#define NS_BLE_TELEM_UUID     "beb5483e-36e1-4688-b7f5-ea07361b26a8"
+#define NS_BLE_CTRL_UUID      "beb5483f-36e1-4688-b7f5-ea07361b26a8"
+BLECharacteristic* pBleTelemChar = nullptr;
+bool bleDeviceConnected = false;
+unsigned long lastBleNotifyMs = 0;
+
+// Scheduled Medication Reminders (synced from Mobile App via BLE)
+struct MedReminder {
+  uint8_t hour;
+  uint8_t minute;
+  char name[28];
+  int lastFiredDayMin;
+};
+constexpr size_t MAX_MED_REMINDERS = 6;
+MedReminder medReminders[MAX_MED_REMINDERS];
+size_t medReminderCount = 0;
+bool medAlertActive = false;
+char medAlertName[28] = "";
+unsigned long medAlertStartMs = 0;
 
 // Vitals & Fitness state
 float currentHR = 72.0f;
@@ -173,6 +210,19 @@ void renderWatchFace() {
   display.setCursor(92, 0);
   display.print(WiFi.status() == WL_CONNECTED ? "WiFi" : "----");
 
+  if (medAlertActive) {
+    display.setTextSize(2);
+    display.setCursor(0, 16);
+    display.print("MED TIME!");
+    display.setTextSize(1);
+    display.setCursor(0, 38);
+    display.print(medAlertName);
+    display.setCursor(0, 54);
+    display.print("Press Btn to Confirm");
+    display.display();
+    return;
+  }
+
   if (watchScreen == 2 && !guidedModeActive && strcmp(pendingEvent, "normal") == 0) {
     // Screen 3: Skin Temp, Sleep State & Emergency Medical ID
     display.setTextSize(1);
@@ -239,11 +289,30 @@ void renderWatchFace() {
   display.display();
 }
 
-void uploadBatch() {
-  if (batchCount == 0 || WiFi.status() != WL_CONNECTED) {
-    syncStatus = WiFi.status() == WL_CONNECTED ? "IDLE" : "NO WIFI";
-    return;
+void enqueueOfflineBatch(const String& payload) {
+  size_t idx = (offlineHead + offlineCount) % OFFLINE_QUEUE_SLOTS;
+  if (offlineCount == OFFLINE_QUEUE_SLOTS) {
+    // Overwrite oldest slot when ring buffer is full
+    offlineHead = (offlineHead + 1) % OFFLINE_QUEUE_SLOTS;
+  } else {
+    offlineCount++;
   }
+  offlineQueue[idx] = payload;
+}
+
+bool postJsonBatch(const String& json) {
+  HTTPClient http;
+  http.begin(API_BATCH_URL);
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("X-Device-API-Key", DEVICE_API_KEY);
+  int code = http.POST(json);
+  http.end();
+  syncStatus = (code == 201) ? "201 OK" : ("ERR " + String(code));
+  return (code == 201);
+}
+
+void uploadBatch() {
+  if (batchCount == 0) return;
 
   String json;
   json.reserve(batchCount * 290);
@@ -295,14 +364,25 @@ void uploadBatch() {
   }
   json += "]}";
 
-  HTTPClient http;
-  http.begin(API_BATCH_URL);
-  http.addHeader("Content-Type", "application/json");
-  http.addHeader("X-Device-API-Key", DEVICE_API_KEY);
+  if (WiFi.status() != WL_CONNECTED) {
+    enqueueOfflineBatch(json);
+    syncStatus = "BUF(" + String(offlineCount) + ")";
+    pendingEvent = "normal";
+    pendingMedLog = false;
+    return;
+  }
 
-  int code = http.POST(json);
-  syncStatus = (code == 201) ? "201 OK" : ("ERR " + String(code));
-  http.end();
+  // Flush any buffered offline batches first
+  while (offlineCount > 0) {
+    if (!postJsonBatch(offlineQueue[offlineHead])) break;
+    offlineQueue[offlineHead] = "";
+    offlineHead = (offlineHead + 1) % OFFLINE_QUEUE_SLOTS;
+    offlineCount--;
+  }
+
+  if (!postJsonBatch(json)) {
+    enqueueOfflineBatch(json);
+  }
 
   pendingEvent = "normal";
   pendingMedLog = false;
@@ -349,6 +429,62 @@ void setup() {
   configTime(19800, 0, "pool.ntp.org", "time.nist.gov");
   cadenceWindowStartMs = millis();
   lastSampleMicros = micros();
+
+  // Initialize BLE GATT for Mobile Companion App
+  BLEDevice::init("NeuroScreen Watch S3");
+  BLEServer* pServer = BLEDevice::createServer();
+  class NsServerCb : public BLEServerCallbacks {
+    void onConnect(BLEServer*) override { bleDeviceConnected = true; }
+    void onDisconnect(BLEServer* s) override { bleDeviceConnected = false; s->startAdvertising(); }
+  };
+  pServer->setCallbacks(new NsServerCb());
+  BLEService* pService = pServer->createService(NS_BLE_SERVICE_UUID);
+  pBleTelemChar = pService->createCharacteristic(
+    NS_BLE_TELEM_UUID, BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY
+  );
+  pBleTelemChar->addDescriptor(new BLE2902());
+  BLECharacteristic* pCtrlChar = pService->createCharacteristic(
+    NS_BLE_CTRL_UUID, BLECharacteristic::PROPERTY_WRITE
+  );
+  class NsCtrlCb : public BLECharacteristicCallbacks {
+    void onWrite(BLECharacteristic* c) override {
+      String cmd = String(c->getValue().c_str());
+      if (cmd == "BUZZ") triggerHapticPulse(2, 100);
+      else if (cmd.startsWith("FACE:")) watchScreen = cmd.substring(5).toInt() % 3;
+      else if (cmd == "GUIDED" && !guidedModeActive) {
+        guidedModeActive = true; guidedStartMs = millis(); totalWindowSamples = 0; watchScreen = 0;
+        triggerHapticPulse(1, 80);
+      } else if (cmd == "MED_LOG") {
+        pendingMedLog = true; medAlertActive = false; triggerHapticPulse(1, 60);
+      } else if (cmd == "REM_CLEAR") {
+        medReminderCount = 0;
+      } else if (cmd.startsWith("REM_ADD:") && medReminderCount < MAX_MED_REMINDERS) {
+        String body = cmd.substring(8);
+        int sep = body.indexOf('|');
+        if (sep > 0) {
+          String hhmm = body.substring(0, sep);
+          String mname = body.substring(sep + 1);
+          int colon = hhmm.indexOf(':');
+          if (colon > 0) {
+            MedReminder& mr = medReminders[medReminderCount++];
+            mr.hour = (uint8_t)hhmm.substring(0, colon).toInt();
+            mr.minute = (uint8_t)hhmm.substring(colon + 1).toInt();
+            mname.toCharArray(mr.name, sizeof(mr.name));
+            mr.lastFiredDayMin = -1;
+          }
+        }
+      } else if (cmd.startsWith("REM_NOW:")) {
+        cmd.substring(8).toCharArray(medAlertName, sizeof(medAlertName));
+        medAlertActive = true;
+        medAlertStartMs = millis();
+        triggerHapticPulse(3, 140);
+      }
+    }
+  };
+  pCtrlChar->setCallbacks(new NsCtrlCb());
+  pService->start();
+  BLEDevice::getAdvertising()->addServiceUUID(NS_BLE_SERVICE_UUID);
+  BLEDevice::startAdvertising();
 }
 
 void loop() {
@@ -461,16 +597,30 @@ void loop() {
       sleepState = "awake";
     }
 
+    // Edge EMA low-pass noise filter (suppresses high-frequency sensor jitter)
+    if (!edgeFilterPrimed) {
+      filtAx = a.acceleration.x; filtAy = a.acceleration.y; filtAz = a.acceleration.z;
+      filtGx = g.gyro.x;         filtGy = g.gyro.y;         filtGz = g.gyro.z;
+      edgeFilterPrimed = true;
+    } else {
+      filtAx = EDGE_EMA_ALPHA * a.acceleration.x + (1.0f - EDGE_EMA_ALPHA) * filtAx;
+      filtAy = EDGE_EMA_ALPHA * a.acceleration.y + (1.0f - EDGE_EMA_ALPHA) * filtAy;
+      filtAz = EDGE_EMA_ALPHA * a.acceleration.z + (1.0f - EDGE_EMA_ALPHA) * filtAz;
+      filtGx = EDGE_EMA_ALPHA * g.gyro.x         + (1.0f - EDGE_EMA_ALPHA) * filtGx;
+      filtGy = EDGE_EMA_ALPHA * g.gyro.y         + (1.0f - EDGE_EMA_ALPHA) * filtGy;
+      filtGz = EDGE_EMA_ALPHA * g.gyro.z         + (1.0f - EDGE_EMA_ALPHA) * filtGz;
+    }
+
     SampleRecord& rec = batchBuffer[batchCount++];
     rec.epoch_ms = getEpochMillis();
     rec.hr = currentHR;
     rec.spo2 = currentSpO2;
-    rec.ax = a.acceleration.x;
-    rec.ay = a.acceleration.y;
-    rec.az = a.acceleration.z;
-    rec.gx = g.gyro.x;
-    rec.gy = g.gyro.y;
-    rec.gz = g.gyro.z;
+    rec.ax = filtAx;
+    rec.ay = filtAy;
+    rec.az = filtAz;
+    rec.gx = filtGx;
+    rec.gy = filtGy;
+    rec.gz = filtGz;
     rec.has_gps = gps.location.isValid();
     rec.lat = rec.has_gps ? gps.location.lat() : 0.0;
     rec.lon = rec.has_gps ? gps.location.lng() : 0.0;
@@ -490,8 +640,39 @@ void loop() {
     }
   }
 
+  // Check scheduled medication reminders against NTP local time
+  struct tm remTm;
+  if (medReminderCount > 0 && getLocalTime(&remTm, 5)) {
+    int dayMin = remTm.tm_hour * 60 + remTm.tm_min;
+    for (size_t i = 0; i < medReminderCount; i++) {
+      if (medReminders[i].hour == remTm.tm_hour && medReminders[i].minute == remTm.tm_min &&
+          medReminders[i].lastFiredDayMin != dayMin) {
+        medReminders[i].lastFiredDayMin = dayMin;
+        strncpy(medAlertName, medReminders[i].name, sizeof(medAlertName));
+        medAlertActive = true;
+        medAlertStartMs = millis();
+        triggerHapticPulse(3, 140);
+      }
+    }
+  }
+  if (medAlertActive && (millis() - medAlertStartMs > 20000)) {
+    medAlertActive = false;
+  }
+
   if (millis() - lastUiRefreshMs >= 250) {
     lastUiRefreshMs = millis();
     renderWatchFace();
+  }
+
+  if (bleDeviceConnected && pBleTelemChar && (millis() - lastBleNotifyMs >= 1000)) {
+    lastBleNotifyMs = millis();
+    String pkt = "{\"hr\":" + String(currentHR, 1) +
+                 ",\"spo2\":" + String(currentSpO2, 1) +
+                 ",\"temp\":" + String(currentSkinTempC, 1) +
+                 ",\"steps\":" + String(stepCount) +
+                 ",\"sleep\":\"" + String(sleepState) +
+                 "\",\"act\":\"" + String(activityMode) + "\"}";
+    pBleTelemChar->setValue(pkt.c_str());
+    pBleTelemChar->notify();
   }
 }

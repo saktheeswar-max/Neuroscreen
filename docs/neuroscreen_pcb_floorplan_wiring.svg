@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1080" width="1600" height="1080">
+<rect width="1600" height="1080" fill="#F8FAFC"/>
+<rect x="20" y="16" width="1560" height="68" rx="10" fill="#0F2744" stroke="#0F2744" stroke-width="2"/>
+<text x="42" y="46" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="bold" fill="#FFFFFF" text-anchor="start">NeuroScreen 38 x 40 mm 2-Layer PCB — Physical Placement &amp; Routing Reference</text>
+<text x="42" y="68" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#CBD5E1" text-anchor="start">KiCad / EasyEDA Floorplan | Top (F.Cu) + Bottom (B.Cu) + Antenna/Optical Keepouts + 0.50mm Power / 0.25mm Signal Rules</text>
+<line x1="70" y1="123" x2="792" y2="123" stroke="#475569" stroke-width="1.5" stroke-linecap="round"/>
+<text x="431.0" y="117" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#334155" text-anchor="middle">38.0 mm (Board Width, Corner R = 4.0 mm)</text>
+<line x1="48" y1="145" x2="48" y2="905" stroke="#475569" stroke-width="1.5" stroke-linecap="round"/>
+<text x="40" y="525.0" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#334155" text-anchor="middle">40.0 mm</text>
+<rect x="70" y="145" width="722" height="760" rx="76" fill="#0B2E26" stroke="#F59E0B" stroke-width="3"/>
+<rect x="82" y="157" width="698" height="736" rx="64" fill="#0F3D32" fill-opacity="0.6" stroke="#10B981" stroke-width="1" stroke-dasharray="6,4"/>
+<circle cx="124" cy="199" r="28" fill="#D97706" stroke="#FDE68A" stroke-width="2"/>
+<circle cx="124" cy="199" r="14" fill="#F8FAFC" stroke="#92400E" stroke-width="1.5"/>
+<text x="124" y="241" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="bold" fill="#FDE68A" text-anchor="middle">M2 GND</text>
+<circle cx="738" cy="199" r="28" fill="#D97706" stroke="#FDE68A" stroke-width="2"/>
+<circle cx="738" cy="199" r="14" fill="#F8FAFC" stroke="#92400E" stroke-width="1.5"/>
+<text x="738" y="241" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="bold" fill="#FDE68A" text-anchor="middle">M2 GND</text>
+<circle cx="124" cy="851" r="28" fill="#D97706" stroke="#FDE68A" stroke-width="2"/>
+<circle cx="124" cy="851" r="14" fill="#F8FAFC" stroke="#92400E" stroke-width="1.5"/>
+<text x="124" y="893" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="bold" fill="#FDE68A" text-anchor="middle">M2 GND</text>
+<circle cx="738" cy="851" r="28" fill="#D97706" stroke="#FDE68A" stroke-width="2"/>
+<circle cx="738" cy="851" r="14" fill="#F8FAFC" stroke="#92400E" stroke-width="1.5"/>
+<text x="738" y="893" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="bold" fill="#FDE68A" text-anchor="middle">M2 GND</text>
+<rect x="290" y="167" width="282" height="330" rx="8" fill="#1E293B" stroke="#38BDF8" stroke-width="2.5"/>
+<rect x="306" y="175" width="250" height="54" rx="4" fill="#7F1D1D" stroke="#EF4444" stroke-width="2" stroke-dasharray="6,3"/>
+<text x="431.0" y="200" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold" fill="#FCA5A5" text-anchor="middle">ANTENNA KEEPOUT (NO COPPER)</text>
+<text x="431.0" y="217" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#FECACA" text-anchor="middle">Keep F.Cu &amp; B.Cu clear on ALL layers</text>
+<text x="431.0" y="262" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#E0F2FE" text-anchor="middle">U5: ESP32-S3 SuperMini</text>
+<text x="431.0" y="281" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#7DD3FC" text-anchor="middle">(Top F.Cu - Flush / Low-Profile)</text>
+<text x="306" y="315" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#60A5FA" text-anchor="start">3V3 / VIN</text>
+<text x="306" y="345" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#4ADE80" text-anchor="start">GPIO 8 (SDA)</text>
+<text x="306" y="371" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#4ADE80" text-anchor="start">GPIO 9 (SCL)</text>
+<text x="306" y="403" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#2DD4BF" text-anchor="start">GPIO 1 (ADC)</text>
+<text x="306" y="433" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#2DD4BF" text-anchor="start">GPIO 4 (BTN)</text>
+<text x="556" y="315" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#CBD5E1" text-anchor="end">GND</text>
+<text x="556" y="345" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#C084FC" text-anchor="end">GPIO 17 (RX)</text>
+<text x="556" y="371" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#C084FC" text-anchor="end">GPIO 18 (TX)</text>
+<text x="556" y="403" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#2DD4BF" text-anchor="end">GPIO 5 (HAPTIC)</text>
+<rect x="352" y="453" width="158" height="28" rx="4" fill="#1E3A8A" stroke="#60A5FA" stroke-width="1.5"/>
+<text x="431.0" y="471" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="bold" fill="#DBEAFE" text-anchor="middle">C_3V3: 22uF + 100nF</text>
+<rect x="82" y="275" width="110" height="125" rx="6" fill="#431407" stroke="#FB923C" stroke-width="2"/>
+<rect x="60" y="315" width="26" height="44" rx="3" fill="#F97316" stroke="#FED7AA" stroke-width="1.5"/>
+<text x="138" y="309" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#FED7AA" text-anchor="middle">SW1</text>
+<text x="138" y="327" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#FDBA74" text-anchor="middle">PCM12SMTR</text>
+<text x="138" y="345" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#FFEDD5" text-anchor="middle">Slider faces</text>
+<text x="138" y="359" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="bold" fill="#FEF08A" text-anchor="middle">OUTWARD!</text>
+<text x="138" y="385" font-family="Segoe UI, Arial, sans-serif" font-size="9" font-weight="normal" fill="#FDBA74" text-anchor="middle">VBAT -&gt; VBAT_SW</text>
+<rect x="96" y="435" width="165" height="110" rx="6" fill="#451A03" stroke="#F59E0B" stroke-width="2"/>
+<text x="178" y="459" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#FEF3C7" text-anchor="middle">J2: LiPo 400mAh</text>
+<text x="178" y="477" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#FDE68A" text-anchor="middle">B+ (VBAT) | B- (GND)</text>
+<text x="178" y="499" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#5EEAD4" text-anchor="middle">R3/R4: 100k Divider</text>
+<text x="178" y="517" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#FCA5A5" text-anchor="middle">D1: BAT54 -&gt; VIN</text>
+<rect x="96" y="570" width="175" height="210" rx="6" fill="#3B0764" stroke="#F97316" stroke-width="2"/>
+<text x="183" y="595" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#FFEDD5" text-anchor="middle">Charger &amp; Prot.</text>
+<text x="183" y="615" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold" fill="#FDBA74" text-anchor="middle">TP4056 + DW01A</text>
+<text x="183" y="637" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#93C5FD" text-anchor="middle">C_VBUS: 10uF+100nF</text>
+<text x="183" y="657" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#FDE68A" text-anchor="middle">R_PROG: 3.0k (400mA)</text>
+<text x="183" y="677" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#93C5FD" text-anchor="middle">C_BAT: 10uF -&gt; GND</text>
+<text x="183" y="701" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#FCA5A5" text-anchor="middle">R11 1k -&gt; CHRG_RED</text>
+<text x="183" y="721" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#86EFAC" text-anchor="middle">R12 1k -&gt; STDBY_GRN</text>
+<text x="183" y="747" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="bold" fill="#FDE047" text-anchor="middle">Trace: 0.50mm (20mil)</text>
+<rect x="305" y="527" width="245" height="120" rx="8" fill="#064E3B" stroke="#22C55E" stroke-width="2.5"/>
+<text x="427" y="553" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#BBF7D0" text-anchor="middle">U7: MPU6050 (TOP F.Cu)</text>
+<text x="427" y="573" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#86EFAC" text-anchor="middle">Rigid Center Mount | I2C 0x68</text>
+<text x="427" y="593" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#FDE68A" text-anchor="middle">R1, R2: 4.7k I2C Pull-ups (3V3)</text>
+<text x="427" y="613" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#93C5FD" text-anchor="middle">C_DEC2: 100nF (&lt;2mm from VCC)</text>
+<rect x="305" y="667" width="245" height="120" rx="8" fill="#083344" stroke="#06B6D4" stroke-width="2.5" stroke-dasharray="7,4"/>
+<text x="427" y="693" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#A5F3FC" text-anchor="middle">U2/U3: MAX30102 (BOTTOM B.Cu)</text>
+<text x="427" y="713" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#67E8F9" text-anchor="middle">Wrist-Facing Optical Window (0x57)</text>
+<text x="427" y="733" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#93C5FD" text-anchor="middle">C_DEC3: 100nF + 4.7uF on VIN</text>
+<text x="427" y="753" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="bold" fill="#FDE047" text-anchor="middle">No taller parts on B.Cu!</text>
+<rect x="615" y="280" width="152" height="105" rx="6" fill="#134E4A" stroke="#2DD4BF" stroke-width="2"/>
+<text x="691" y="307" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#CCFBF1" text-anchor="middle">SW2: Button</text>
+<text x="691" y="325" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#99F6E4" text-anchor="middle">TL3342F160QG</text>
+<text x="691" y="345" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#FDE68A" text-anchor="middle">GPIO 4 + R9 10k</text>
+<text x="691" y="363" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#CBD5E1" text-anchor="middle">Pin 2 -&gt; GND</text>
+<rect x="590" y="415" width="178" height="175" rx="6" fill="#3B0764" stroke="#C084FC" stroke-width="2"/>
+<text x="679" y="441" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#F3E8FF" text-anchor="middle">U4: ATGM336H</text>
+<text x="679" y="459" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#E9D5FF" text-anchor="middle">GPS/BeiDou 3.3V</text>
+<text x="679" y="479" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#D8B4FE" text-anchor="middle">UART: GPIO 17/18</text>
+<text x="679" y="499" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#93C5FD" text-anchor="middle">C_DEC4: 100nF+10uF</text>
+<rect x="615" y="517" width="128" height="56" rx="4" fill="#581C87" stroke="#E9D5FF" stroke-width="1.5"/>
+<text x="679" y="540" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FAF5FF" text-anchor="middle">J4: U.FL GPS_ANT</text>
+<text x="679" y="559" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#E9D5FF" text-anchor="middle">Short 50-Ohm RF</text>
+<rect x="585" y="620" width="182" height="165" rx="6" fill="#164E63" stroke="#22D3EE" stroke-width="2"/>
+<text x="676" y="647" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#CFFAFE" text-anchor="middle">Haptic Driver</text>
+<text x="676" y="667" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#FDE68A" text-anchor="middle">GPIO5 -&gt; R5 (1k)</text>
+<text x="676" y="687" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#A5F3FC" text-anchor="middle">Q1: S8050 / AO3400</text>
+<text x="676" y="707" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="bold" fill="#FCA5A5" text-anchor="middle">D2: 1N4148 Flyback</text>
+<text x="676" y="731" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">M1: Coin Motor</text>
+<text x="676" y="751" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#BAE6FD" text-anchor="middle">(3V3 &amp; Q1 Drain)</text>
+<rect x="315" y="807" width="232" height="108" rx="6" fill="#450A0A" stroke="#EF4444" stroke-width="2.5"/>
+<text x="431" y="835" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#FEE2E2" text-anchor="middle">J1: USB_C_16P (Edge)</text>
+<text x="431" y="857" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#FCA5A5" text-anchor="middle">VBUS (5V) -&gt; 0.50mm to TP4056</text>
+<text x="431" y="877" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FDE047" text-anchor="middle">R_CC1 (5.1k) &amp; R_CC2 (5.1k) -&gt; GND</text>
+<text x="431" y="897" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="normal" fill="#CBD5E1" text-anchor="middle">4x Shield Pins -&gt; GND Pour</text>
+<polyline points="315,857 183,857 183,780" fill="none" stroke="#EF4444" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="192,337 290,337" fill="none" stroke="#FB923C" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="572,463 590,463" fill="none" stroke="#C084FC" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="572,495 600,495 600,620" fill="none" stroke="#2DD4BF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="290,465 275,465 275,585 305,585" fill="none" stroke="#4ADE80" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="825" y="125" width="750" height="920" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8"/>
+<text x="847" y="157" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold" fill="#0F2744" text-anchor="start">PCB Routing Rules &amp; Point-to-Point Netlist</text>
+<rect x="847" y="173" width="345" height="76" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+<text x="861" y="195" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#991B1B" text-anchor="start">POWER TRACES: 0.50 mm (20 mil)</text>
+<text x="861" y="215" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#7F1D1D" text-anchor="start">VBUS_5V, VBAT, VBAT_SW, 3V3, M1+ / M1-</text>
+<text x="861" y="233" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#7F1D1D" text-anchor="start">Via size: 0.6 mm pad / 0.3 mm drill</text>
+<rect x="1207" y="173" width="346" height="76" rx="6" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.5"/>
+<text x="1221" y="195" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#166534" text-anchor="start">SIGNAL TRACES: 0.25 mm (10 mil)</text>
+<text x="1221" y="215" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#14532D" text-anchor="start">I2C_SDA/SCL, GPS_RX/TX, BTN_SOS, ADC</text>
+<text x="1221" y="233" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="normal" fill="#14532D" text-anchor="start">RF (ATGM336H -&gt; J4): Short 50-Ohm trace</text>
+<rect x="847" y="273" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="280" width="102" height="26" rx="4" fill="#DC2626" stroke="#DC2626" stroke-width="1"/>
+<text x="904" y="297" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">VBUS_5V</text>
+<text x="967" y="297" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">J1 USB-C -&gt; C_VBUS (10uF+100nF) -&gt; TP4056 IN+</text>
+<rect x="847" y="318" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="325" width="102" height="26" rx="4" fill="#D97706" stroke="#D97706" stroke-width="1"/>
+<text x="904" y="342" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">CC1 / CC2</text>
+<text x="967" y="342" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">J1 CC1 -&gt; R_CC1 (5.1k) -&gt; GND | J1 CC2 -&gt; R_CC2 (5.1k) -&gt; GND</text>
+<rect x="847" y="363" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="370" width="102" height="26" rx="4" fill="#EA580C" stroke="#EA580C" stroke-width="1"/>
+<text x="904" y="387" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">VBAT</text>
+<text x="967" y="387" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">J2 LiPo+ / TP4056 BAT+ -&gt; C_BAT (10uF) -&gt; SW1 COM &amp; R3 (100k)</text>
+<rect x="847" y="408" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="415" width="102" height="26" rx="4" fill="#EA580C" stroke="#EA580C" stroke-width="1"/>
+<text x="904" y="432" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">VBAT_SW</text>
+<text x="967" y="432" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">SW1 NO -&gt; D1 (BAT54) -&gt; U5 VIN (or 3.3V LDO IN)</text>
+<rect x="847" y="453" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="460" width="102" height="26" rx="4" fill="#0D9488" stroke="#0D9488" stroke-width="1"/>
+<text x="904" y="477" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">VBAT_ADC</text>
+<text x="967" y="477" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">R3 (100k to VBAT) + R4 (100k to GND) midpoint -&gt; U5 GPIO 1</text>
+<rect x="847" y="498" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="505" width="102" height="26" rx="4" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
+<text x="904" y="522" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">3V3</text>
+<text x="967" y="522" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">U5 3V3 + C_3V3 (22uF+100nF) -&gt; MPU6050, MAX30102, GPS, R1/R2, M1+</text>
+<rect x="847" y="543" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="550" width="102" height="26" rx="4" fill="#16A34A" stroke="#16A34A" stroke-width="1"/>
+<text x="904" y="567" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">I2C_SDA</text>
+<text x="967" y="567" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">U5 GPIO 8 -&gt; R1 (4.7k to 3V3) -&gt; MPU6050 SDA (0x68) &amp; MAX30102 (0x57)</text>
+<rect x="847" y="588" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="595" width="102" height="26" rx="4" fill="#16A34A" stroke="#16A34A" stroke-width="1"/>
+<text x="904" y="612" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">I2C_SCL</text>
+<text x="967" y="612" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">U5 GPIO 9 -&gt; R2 (4.7k to 3V3) -&gt; MPU6050 SCL &amp; MAX30102 SCL</text>
+<rect x="847" y="633" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="640" width="102" height="26" rx="4" fill="#9333EA" stroke="#9333EA" stroke-width="1"/>
+<text x="904" y="657" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">GPS_UART</text>
+<text x="967" y="657" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">ATGM336H TXD -&gt; U5 GPIO 17 | ATGM336H RXD -&gt; U5 GPIO 18 (9600)</text>
+<rect x="847" y="678" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="685" width="102" height="26" rx="4" fill="#9333EA" stroke="#9333EA" stroke-width="1"/>
+<text x="904" y="702" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">GPS_RF</text>
+<text x="967" y="702" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">ATGM336H RF_IN -&gt; J4 U.FL (keep away from ESP32 antenna &amp; I2C)</text>
+<rect x="847" y="723" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="730" width="102" height="26" rx="4" fill="#0284C7" stroke="#0284C7" stroke-width="1"/>
+<text x="904" y="747" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">TFT_SPI</text>
+<text x="967" y="747" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">J3 (8-Pin Round TFT): GND, 3V3+100nF/4.7uF, SCK(12), MOSI(11), RST(14), DC(13), CS(10), BLK(6)</text>
+<rect x="847" y="768" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="775" width="102" height="26" rx="4" fill="#0D9488" stroke="#0D9488" stroke-width="1"/>
+<text x="904" y="792" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">BTN_SOS</text>
+<text x="967" y="792" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">U5 GPIO 4 -&gt; R9 (10k to 3V3) &amp; SW2 Pin 1 | SW2 Pin 2 -&gt; GND</text>
+<rect x="847" y="813" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="820" width="102" height="26" rx="4" fill="#0D9488" stroke="#0D9488" stroke-width="1"/>
+<text x="904" y="837" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">HAPTIC</text>
+<text x="967" y="837" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">U5 GPIO 5 -&gt; R5 (1k) -&gt; Q1 Base | Q1 Coll -&gt; M1- &amp; D2 Anode | D2 Cath -&gt; 3V3</text>
+<rect x="847" y="858" width="706" height="40" rx="5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="853" y="865" width="102" height="26" rx="4" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="904" y="882" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">GND</text>
+<text x="967" y="882" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="normal" fill="#1E293B" text-anchor="start">Solid B.Cu copper pour + 6-10 stitching vias + 4x M2 corner holes</text>
+<rect x="847" y="915" width="706" height="98" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+<text x="861" y="937" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#92400E" text-anchor="start">Pre-Gerber KiCad / EasyEDA Verification Checklist:</text>
+<text x="861" y="957" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#78350F" text-anchor="start">1. DRC = 0 unrouted airwires &amp; 0 clearance errors.  2. SW1 actuator faces outward at left board edge.</text>
+<text x="861" y="975" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#78350F" text-anchor="start">3. MAX30102 on B.Cu is flush (no taller pins/headers below it).  4. All silkscreen text moved off pads.</text>
+<text x="861" y="993" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#78350F" text-anchor="start">5. R_CC1 &amp; R_CC2 (5.1k) present on USB-C J1.  6. 100nF C_DEC placed &lt;2mm from every IC VCC pin.</text>
+</svg>

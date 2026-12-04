@@ -23,7 +23,8 @@ from app.services.multiclass_prediction_result_service import (
     get_multiclass_prediction_results,
 )
 from app.services.patient_service import patient_exists
-from app.services.sensor_service import get_latest_sensor_window
+from app.services.sensor_service import get_latest_sensor_window, get_sensor_records
+from app.services.stress_sleep_service import evaluate_stress_and_sleep
 from app.services.xgboost_prediction_service import (
     CHANNEL_NAMES,
     NUM_CHANNELS,
@@ -281,6 +282,32 @@ def predict_3class_from_stored_sensors(
         return result
     except PatientNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get(
+    "/stress-sleep/{patient_id}",
+    summary="Run CNN-LSTM autonomic stress and sleep restfulness screening",
+)
+def get_stress_sleep_screening(
+    patient_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Evaluate 4-class autonomic stress & sleep restfulness from stored sensor readings."""
+    cleaned_patient_id = patient_id.strip()
+    if not cleaned_patient_id:
+        raise HTTPException(status_code=400, detail="patient_id must not be empty.")
+    if not patient_exists(db, cleaned_patient_id):
+        raise HTTPException(status_code=404, detail=f"Patient '{cleaned_patient_id}' not found")
+
+    ensure_patient_access(cleaned_patient_id, current_user, db)
+    readings = get_sensor_records(db, patient_id=cleaned_patient_id, limit=150, latest=True)
+    try:
+        res = evaluate_stress_and_sleep(readings)
+        res["patient_id"] = cleaned_patient_id
+        return res
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

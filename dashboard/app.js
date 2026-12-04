@@ -275,6 +275,7 @@ async function loadPatient(overridePatientId = null) {
         await loadXGBoostHistory();
 
         await loadXGBoost3ClassSummary(patient.patient_id);
+        await loadStressSleepSummary(patient.patient_id);
 
         await loadInferenceStatus(patient.patient_id);
 
@@ -2120,6 +2121,7 @@ async function runXGBoostScreening() {
         displayXGBoostPrediction(result);
 
         await loadXGBoost3ClassSummary(currentPatientId);
+        await loadStressSleepSummary(currentPatientId);
 
         await loadXGBoostHistory();
 
@@ -2177,7 +2179,7 @@ async function loadXGBoost3ClassSummary(patientId) {
             return `
                 <div class="xgb-prob-row" style="margin-bottom:8px;">
                     <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;"><span>${escapeHtml(cls)}</span><strong>${pct}%</strong></div>
-                    <div class="xgb-prob-track"><span class="xgb-prob-fill" style="width:${w}%"></span></div>
+                    <div class="xgb-progress-track"><div class="xgb-progress-fill" style="width:${w}%"></div></div>
                 </div>
             `;
         }).join("");
@@ -2187,6 +2189,42 @@ async function loadXGBoost3ClassSummary(patientId) {
         `;
     } catch (error) {
         $("xgb3ClassSummary").innerHTML = `<p class="xgb-muted">${escapeHtml(error.message || "3-class window not ready.")}</p>`;
+    }
+}
+
+
+async function loadStressSleepSummary(patientId) {
+    if (!patientId || !$("stressSleepSummary")) return;
+    try {
+        const res = await apiRequest(
+            `/prediction/xgboost/stress-sleep/${encodeURIComponent(patientId)}`
+        );
+        const probs = res.class_probabilities || {};
+        const order = ["Relaxation", "Physical Stress", "Cognitive Stress", "Emotional Stress"];
+        const bars = order.map(cls => {
+            const val = Number(probs[cls]);
+            const pct = Number.isFinite(val) ? (val * 100).toFixed(1) : "N/A";
+            const w = Number.isFinite(val) ? Math.max(0, Math.min(100, val * 100)).toFixed(1) : "0";
+            return `
+                <div class="xgb-prob-row" style="margin-bottom:6px;">
+                    <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:2px;"><span>${escapeHtml(cls)}</span><strong>${pct}%</strong></div>
+                    <div class="xgb-progress-track"><div class="xgb-progress-fill" style="width:${w}%;background:#059669;"></div></div>
+                </div>
+            `;
+        }).join("");
+        const m = res.metrics || {};
+        $("stressSleepSummary").innerHTML = `
+            <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px;font-size:13px;">
+                <span>Stress State: <strong>${escapeHtml(res.predicted_stress_state || "--")}</strong></span>
+                <span>Sleep Restfulness: <strong>${res.sleep_restfulness_score ?? "--"}/100</strong> (${escapeHtml(res.sleep_state_summary || "--")})</span>
+            </div>
+            <div style="font-size:11.5px;color:#475569;margin-bottom:8px;">
+                HR: ${m.mean_hr_bpm ?? "--"} bpm · SpO₂: ${m.mean_spo2_pct ?? "--"}% · Skin Temp: ${m.mean_skin_temp_c ?? "--"} °C · Window: ${escapeHtml(m.window_shape || "150 x 7")}
+            </div>
+            ${bars}
+        `;
+    } catch (error) {
+        $("stressSleepSummary").innerHTML = `<p class="xgb-muted">${escapeHtml(error.message || "Stress & sleep screening unavailable.")}</p>`;
     }
 }
 
