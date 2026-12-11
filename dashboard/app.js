@@ -2213,6 +2213,22 @@ async function loadStressSleepSummary(patientId) {
             `;
         }).join("");
         const m = res.metrics || {};
+        const neuro = Array.isArray(res.neuro_conditions) ? res.neuro_conditions : [];
+        const neuroCards = neuro.length ? `
+            <div style="margin-top:10px;padding-top:10px;border-top:1px solid #a7f3d0;">
+                <strong style="font-size:11.5px;letter-spacing:0.04em;color:#065f46;">6-NEUROLOGICAL CONDITION RISK &amp; SAFETY PROXY</strong>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:6px;margin-top:6px;">
+                    ${neuro.map(item => {
+                        const lvl = item.level || "Low";
+                        const bg = lvl === "Elevated" ? "#fee2e2" : (lvl === "Moderate" ? "#fef3c7" : "#ffffff");
+                        const fg = lvl === "Elevated" ? "#991b1b" : (lvl === "Moderate" ? "#92400e" : "#065f46");
+                        return `<div style="padding:7px 9px;border-radius:8px;border:1px solid #d1fae5;background:${bg};font-size:12px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;"><strong>${escapeHtml(item.condition)}</strong><span style="font-weight:700;color:${fg};">${escapeHtml(lvl)}</span></div>
+                            <div style="font-size:11px;color:#475569;margin-top:2px;">${escapeHtml(item.detail || "")}</div>
+                        </div>`;
+                    }).join("")}
+                </div>
+            </div>` : "";
         $("stressSleepSummary").innerHTML = `
             <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px;font-size:13px;">
                 <span>Stress State: <strong>${escapeHtml(res.predicted_stress_state || "--")}</strong></span>
@@ -2222,6 +2238,7 @@ async function loadStressSleepSummary(patientId) {
                 HR: ${m.mean_hr_bpm ?? "--"} bpm · SpO₂: ${m.mean_spo2_pct ?? "--"}% · Skin Temp: ${m.mean_skin_temp_c ?? "--"} °C · Window: ${escapeHtml(m.window_shape || "150 x 7")}
             </div>
             ${bars}
+            ${neuroCards}
         `;
     } catch (error) {
         $("stressSleepSummary").innerHTML = `<p class="xgb-muted">${escapeHtml(error.message || "Stress & sleep screening unavailable.")}</p>`;

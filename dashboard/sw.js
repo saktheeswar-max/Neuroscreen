@@ -1,5 +1,5 @@
-const CACHE_NAME = "neurowatch-v1";
-const ASSETS = ["/mobile.html", "/mobile.css", "/mobile.js", "/manifest.json"];
+const CACHE_NAME = "neurowatch-v2";
+const ASSETS = ["/mobile.html", "/mobile.css?v=2", "/mobile.js?v=2", "/manifest.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

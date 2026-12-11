@@ -134,6 +134,42 @@ def evaluate_stress_and_sleep(readings: list[Any]) -> dict[str, Any]:
     else:
         sleep_label = "Active / Fragmented Rest"
 
+    # 6-Neurological-Condition Risk & Safety Screening (Experimental / Proxy Signals)
+    peak_acc = float(np.max(acc_mag)) if len(acc_mag) else 9.81
+    spo2_min = float(np.min(spo2s)) if len(spo2s) else 98.0
+    gyro_rms = float(np.sqrt(np.mean(gyro_mag ** 2))) if len(gyro_mag) else 0.0
+
+    # 3-8 Hz tremor energy ratio on detrended acc_mag
+    acc_dt = acc_mag - np.mean(acc_mag)
+    tremor_level = "Low"
+    tremor_detail = f"Motion std {motion_std:.2f} m/s2"
+    if len(acc_dt) >= 32:
+        freqs = np.fft.rfftfreq(len(acc_dt), d=0.01)
+        psd = np.abs(np.fft.rfft(acc_dt)) ** 2
+        tot_p = float(np.sum(psd[(freqs >= 0.5) & (freqs <= 20.0)]) + 1e-9)
+        pd_p = float(np.sum(psd[(freqs >= 3.0) & (freqs <= 8.0)]))
+        pd_ratio = pd_p / tot_p
+        if pd_ratio >= 0.35 and motion_std > 0.25:
+            tremor_level = "Elevated"
+        elif pd_ratio >= 0.20 and motion_std > 0.15:
+            tremor_level = "Moderate"
+        tremor_detail = f"3-8 Hz ratio {(pd_ratio * 100):.0f}%, std {motion_std:.2f}"
+
+    seizure_level = "Elevated" if (peak_acc > 18.0 and hr_mean > 105.0) else ("Moderate" if (motion_std > 1.8 and hr_mean > 95.0) else "Low")
+    sleep_risk_level = "Elevated" if (sleep_score < 50 or spo2_min < 92.0) else ("Moderate" if (sleep_score < 72 or spo2_min < 95.0) else "Low")
+    tbi_level = "Elevated" if peak_acc >= 26.0 else ("Moderate" if peak_acc >= 18.0 else "Low")
+    stroke_level = "Elevated" if (hr_std >= 12.0 or hr_mean >= 110.0) else ("Moderate" if hr_std >= 7.5 else "Low")
+    alz_level = "Moderate" if sleep_score < 60 else "Low"
+
+    neuro_conditions = [
+        {"condition": "Parkinson's Disease", "level": tremor_level, "detail": f"Motor proxy: {tremor_detail}"},
+        {"condition": "Sleep Disorders", "level": sleep_risk_level, "detail": f"Score {sleep_score}/100, Min SpO2 {spo2_min:.1f}%"},
+        {"condition": "Epilepsy (Convulsive Proxy)", "level": seizure_level, "detail": f"Peak |a| {peak_acc:.1f} m/s2, HR {hr_mean:.0f} bpm"},
+        {"condition": "TBI / Fall Impact", "level": tbi_level, "detail": f"Peak impact {peak_acc:.1f} m/s2 (>26 alert)"},
+        {"condition": "Stroke Risk (AFib Proxy)", "level": stroke_level, "detail": f"HR {hr_mean:.0f} bpm (std {hr_std:.1f})"},
+        {"condition": "Alzheimer's (Caregiver Proxy)", "level": alz_level, "detail": f"Routine/Sleep {sleep_score}/100, Gyro {gyro_rms:.2f}"},
+    ]
+
     return {
         "predicted_stress_state": STRESS_CLASSES[pred_idx],
         "class_probabilities": {
@@ -141,6 +177,7 @@ def evaluate_stress_and_sleep(readings: list[Any]) -> dict[str, Any]:
         },
         "sleep_restfulness_score": sleep_score,
         "sleep_state_summary": sleep_label,
+        "neuro_conditions": neuro_conditions,
         "metrics": {
             "mean_hr_bpm": round(hr_mean, 1),
             "mean_spo2_pct": round(spo2_mean, 1),

@@ -56,7 +56,8 @@ constexpr int HAPTIC_PIN      = 5;   // Optional coin vibration motor via NPN
 constexpr uint32_t SAMPLE_INTERVAL_US = 10000; // 100 Hz
 constexpr size_t   BATCH_SIZE         = 100;   // Upload every 1.0 s
 constexpr size_t   WINDOW_TARGET      = 512;   // 5.12 s ML window
-constexpr float    FALL_IMPACT_MPS2   = 26.0f; // Sudden wrist impact
+constexpr float    FALL_IMPACT_MPS2   = 26.0f; // Sudden wrist impact (TBI/Fall)
+constexpr float    SEIZURE_BURST_MPS2 = 16.5f; // Sustained convulsive shaking threshold
 constexpr float    STEP_DELTA_THRESH  = 2.2f;  // m/s^2 above gravity baseline
 constexpr uint32_t STEP_DEBOUNCE_MS   = 280;   // Min time between steps
 constexpr float    STRIDE_METERS      = 0.72f; // Avg stride length
@@ -148,6 +149,7 @@ unsigned long lastActiveStepMs = 0;
 uint32_t recentStepsWindow = 0;
 unsigned long cadenceWindowStartMs = 0;
 const char* activityMode = "resting";
+uint16_t seizureBurstCount = 0;
 
 // UI & Button state
 int watchScreen = 0; // 0 = Vitals+ML, 1 = Steps+Sport+Distance, 2 = Sleep+Temp+MedID
@@ -561,10 +563,22 @@ void loop() {
         a.acceleration.z * a.acceleration.z
     );
 
-    // Fall detection
+    // Fall / Impact detection (TBI / Fall Risk)
     if (mag > FALL_IMPACT_MPS2 && strcmp(pendingEvent, "sos") != 0) {
       pendingEvent = "fall";
       triggerHapticPulse(2, 100);
+    }
+
+    // Convulsive motor seizure proxy: sustained high-G oscillation + elevated HR
+    if (fabsf(mag - accelBaseline) >= (SEIZURE_BURST_MPS2 - 9.81f) && currentHR >= 105.0f) {
+      seizureBurstCount++;
+      if (seizureBurstCount >= 150 && strcmp(pendingEvent, "sos") != 0) {
+        pendingEvent = "seizure";
+        seizureBurstCount = 0;
+        triggerHapticPulse(3, 120);
+      }
+    } else if (seizureBurstCount > 0) {
+      seizureBurstCount--;
     }
 
     // Step counter & activity mode

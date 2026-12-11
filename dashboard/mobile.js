@@ -221,6 +221,18 @@ async function syncCloudData() {
         const pct = ((probs[k] || 0) * 100).toFixed(1);
         return `<div class="prob-row"><div class="prob-head"><span>${k}</span><strong>${pct}%</strong></div><div class="prob-track"><div class="prob-fill green" style="width:${pct}%"></div></div></div>`;
       }).join("");
+
+      const neuro = Array.isArray(s.neuro_conditions) ? s.neuro_conditions : [];
+      if (neuro.length && $("mobileNeuroGrid")) {
+        $("mobileNeuroGrid").innerHTML = neuro.map((n) => {
+          const col = n.level === "Elevated" ? "#ef4444" : (n.level === "Moderate" ? "#f59e0b" : "#10b981");
+          return `<div class="stat-box" style="padding:8px 10px;">
+            <div class="stat-label" style="font-weight:600;color:#e2e8f0;">${n.condition}</div>
+            <div style="font-size:14px;font-weight:700;color:${col};margin-top:2px;">${n.level}</div>
+            <div class="stat-sub">${n.detail || ""}</div>
+          </div>`;
+        }).join("");
+      }
     }
 
     if (pred3Res.status === "fulfilled") {
